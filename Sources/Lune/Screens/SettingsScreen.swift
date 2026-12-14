@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsScreen: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("appearance") private var appearance: Appearance = .system
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -23,6 +24,15 @@ struct SettingsScreen: View {
                         .foregroundColor(.lInk)
                         .padding(18)
                         .surface(radius: 14)
+
+                    rule(40)
+
+                    // MARK: Appearance
+                    sectionLabel("Appearance")
+                    Spacer().frame(height: 6)
+                    BodyText(text: "System follows your phone's light and dark setting.", size: 13)
+                    Spacer().frame(height: 16)
+                    appearancePicker
 
                     rule(40)
 
@@ -261,6 +271,38 @@ struct SettingsScreen: View {
             .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
         .presentationBackground { PaperBackground() }
+    }
+
+    // MARK: - Appearance picker
+    /// A sunken track with the chosen option raised, like the meal picker.
+    private var appearancePicker: some View {
+        HStack(spacing: 4) {
+            ForEach(Appearance.allCases) { option in
+                let selected = appearance == option
+                Button {
+                    appearance = option
+                } label: {
+                    Text(option.label)
+                        .font(LFont.body(13.5, weight: selected ? .medium : .regular))
+                        .foregroundColor(selected ? .lInk : .lInk2)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background {
+                            if selected {
+                                RaisedBackground(shape: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(Color.lCream2.shadow(.inner(color: .black.opacity(0.10), radius: 2, x: 0, y: 1))))
+        .sensoryFeedback(.selection, trigger: appearance)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Appearance")
     }
 
     // MARK: - Helpers

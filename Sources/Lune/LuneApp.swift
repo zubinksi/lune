@@ -14,6 +14,7 @@ struct LuneApp: App {
 
 struct RootView: View {
     @EnvironmentObject var appState: AppState
+    @AppStorage("appearance") private var appearance: Appearance = .system
 
     var body: some View {
         Group {
@@ -27,5 +28,7 @@ struct RootView: View {
             }
         }
         .background(PaperBackground().ignoresSafeArea())
+        .onAppear { appearance.apply() }
+        .onChange(of: appearance) { _, new in new.apply() }
     }
 }
