@@ -6,7 +6,7 @@
 The sheet is a 10-column grid of 44 foods with a label under each. Each cell's
 art band is cut out with a background-removal model, stray bits from
 neighbouring cells are dropped, and the result is trimmed, centred on a square
-and exported as a 64 pt imageset (1x, 2x, 3x).
+and exported as a 112 pt imageset (1x, 2x, 3x).
 
 To swap in a new sheet, keep the same grid and order, or adjust BANDS and XS.
 """
@@ -32,7 +32,7 @@ XS = [0, 175, 338, 505, 668, 833, 1000, 1163, 1330, 1495, 1666]
 WIDE = {"Turkey": (0, 203), "Turmeric": (203, 345)}  # plate and powder spill past the grid
 # isnet keeps fine detail best; u2net keeps the turkey's plate and the turmeric powder.
 MODEL_FOR = {"Turkey": "u2net", "Turmeric": "u2net"}
-POINTS, SCALES = 64, (1, 2, 3)
+POINTS, SCALES = 112, (1, 2, 3)  # tiles show the food at 104 pt
 
 
 def cut(cell, session):

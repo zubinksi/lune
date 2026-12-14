@@ -249,43 +249,51 @@ struct HomeScreen: View {
     }
 
     // MARK: - Focus tiles
+    // The illustration is the hero: large, anchored bottom-right and bleeding off the
+    // tile's edges, on a wash of the phase's band paper so the warm print reads against it.
     private func foodTile(_ food: GuideFood) -> some View {
         let on = isPicked(food.name)
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return Button { togglePick(food.name) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                FoodImage(name: food.name, fallbackKind: food.icon, size: 58)
-                    .padding(.top, -6)
-                    .padding(.leading, -6)
-                Spacer(minLength: 4)
-                Text(food.name)
-                    .font(LFont.body(15, weight: .medium))
-                    .foregroundColor(on ? .lOnPlum : .lInk)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-            .background {
-                if on {
-                    shape.fill(Color.lPlum)
-                        .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 2))
-                        .overlay(shape.strokeBorder(Color.lPlumEdge, lineWidth: 1))
-                } else {
-                    shape.fill(Color.lPaper)
-                        .overlay(shape.strokeBorder(Color.lHighlight, lineWidth: 2))
-                        .overlay(shape.strokeBorder(Color.lRule, lineWidth: 1))
+            Text(food.name)
+                .font(LFont.body(14, weight: .medium))
+                .foregroundColor(on ? .lOnPlum : .lInk)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
+                .background(alignment: .bottomTrailing) {
+                    FoodImage(name: food.name, fallbackKind: food.icon, size: 104)
+                        .shadow(color: Color(hex: "231F1B").opacity(on ? 0.35 : 0.22), radius: 5, x: 0, y: 5)
+                        .offset(x: 18, y: 20)
                 }
-            }
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: on ? "checkmark" : "plus")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(on ? .lPlum : .lOnPlum)
-                    .frame(width: 26, height: 26)
-                    .background(Circle().fill(on ? Color.lOnPlum : Color.lPlum))
-                    .padding(8)
-            }
+                .background {
+                    if on {
+                        Color.lPlum
+                    } else {
+                        PaperBackground(phase: phase.name)
+                    }
+                }
+                .clipShape(shape)
+                .overlay {
+                    if on {
+                        shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 2)
+                            .overlay(shape.strokeBorder(Color.lPlumEdge, lineWidth: 1))
+                    } else {
+                        shape.strokeBorder(Color.lHighlight, lineWidth: 2)
+                            .overlay(shape.strokeBorder(Color.phase(named: phase.name).opacity(0.16), lineWidth: 1))
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    Image(systemName: on ? "checkmark" : "plus")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(on ? .lPlum : .lOnPlum)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(on ? Color.lOnPlum : Color.lPlum))
+                        .padding(9)
+                }
             .contentShape(shape)
         }
         .buttonStyle(ScaleButtonStyle())
