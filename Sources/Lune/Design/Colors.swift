@@ -1,44 +1,89 @@
 import SwiftUI
+import UIKit
+
+// Ona colour system
+// Three jobs, three sets:
+//   • Neutrals carry the page (background, card, text).
+//   • One tint (plum) marks everything you can tap.
+//   • Phase colours only say where you are in your cycle.
+// Every token has a dark-mode twin; all text colours pass 4.5:1 on background and card.
 
 extension Color {
-    // Design token palette
-    static let lCream        = Color(hex: "f4ede4")   // primary background
-    static let lCream2       = Color(hex: "ece3d6")   // deeper cream, card tiles
-    static let lPaper        = Color(hex: "faf5ec")   // lightest surface, cards
-    static let lInk          = Color(hex: "2a2520")   // primary text
-    static let lInk2         = Color(hex: "5a4f44")   // secondary text
-    static let lInk3         = Color(hex: "8a7f72")   // tertiary / placeholder
-    static let lRule         = Color(red: 42/255, green: 37/255, blue: 32/255).opacity(0.10)
-    static let lTerracotta   = Color(hex: "c9856b")   // warm accent
-    static let lTerracottaDeep = Color(hex: "a86a52")
-    static let lSage         = Color(hex: "8a9a7a")   // cool accent
-    static let lSageDeep     = Color(hex: "6e8262")
-    static let lPlum         = Color(hex: "7a4f6e")   // primary accent
-    static let lPlumDeep     = Color(hex: "56304e")   // pressed / dark accent
-    static let lRed          = Color(hex: "9a4a3e")   // menstrual / error
+    // MARK: Neutrals
+    static let lCream  = Color(light: "F5F0E8", dark: "17141A")   // background
+    static let lPaper  = Color(light: "FFFCF7", dark: "221E25")   // cards, sheets' inner surfaces
+    static let lCream2 = Color(light: "E9E3DA", dark: "2C2730")   // subtle fill: segmented tracks, wells
+    static let lInk    = Color(light: "231F1B", dark: "F2ECE4")   // primary text
+    static let lInk2   = Color(light: "5E554B", dark: "B8AEA3")   // secondary text
+    static let lInk3   = Color(light: "736A5F", dark: "978D82")   // tertiary text, captions
+    static let lRule   = Color(lightRGBA: (35, 31, 27, 0.10), darkRGBA: (242, 236, 228, 0.12))
+    static let lRuleStrong = Color(lightRGBA: (35, 31, 27, 0.14), darkRGBA: (242, 236, 228, 0.18))
 
+    // MARK: Tint — interactive elements only
+    static let lPlum     = Color(light: "7A4F6E", dark: "D3A6C6")
+    static let lPlumDeep = Color(light: "5C3653", dark: "E4C3DA")   // pressed
+    /// Text and icons drawn on a plum fill.
+    static let lOnPlum   = Color(light: "F5F0E8", dark: "17141A")
+
+    // MARK: Legacy accents
+    // Still used by onboarding, settings and recipe detail. New screens should not use them:
+    // phase identity comes from `phase(named:)`, interaction from `lPlum`.
+    static let lTerracotta     = Color(hex: "c9856b")
+    static let lTerracottaDeep = Color(hex: "a86a52")
+    static let lSage           = Color(hex: "8a9a7a")
+    static let lSageDeep       = Color(hex: "6e8262")
+    static let lRed            = Color(light: "9A4A3E", dark: "E58A7E")   // errors
+
+    // MARK: Phase identity
+    /// The phase's own colour: moon, progress bar, widgets. Never for buttons.
+    static func phase(named name: String) -> Color {
+        switch name {
+        case "Menstrual":  return Color(light: "A3443A", dark: "E58A7E")
+        case "Follicular": return Color(light: "557346", dark: "A3C192")
+        case "Ovulatory":  return Color(light: "98561A", dark: "E7A35A")
+        default:           return Color(light: "9C5238", dark: "E09878")   // Luteal
+        }
+    }
+
+    /// A quiet wash of the phase colour, for the Today header band.
+    static func phaseBand(named name: String) -> Color {
+        switch name {
+        case "Menstrual":  return Color(light: "EBDBD3", dark: "342428")
+        case "Follicular": return Color(light: "E2E1D5", dark: "2B2C2B")
+        case "Ovulatory":  return Color(light: "EEDFCB", dark: "342823")
+        default:           return Color(light: "ECD9D0", dark: "33272A")   // Luteal
+        }
+    }
+
+    // MARK: Initialisers
     init(hex: String) {
+        self.init(uiColor: UIColor(hex: hex))
+    }
+
+    init(light: String, dark: String) {
+        let l = UIColor(hex: light), d = UIColor(hex: dark)
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? d : l })
+    }
+
+    init(lightRGBA l: (Int, Int, Int, Double), darkRGBA d: (Int, Int, Int, Double)) {
+        let lc = UIColor(red: CGFloat(l.0) / 255, green: CGFloat(l.1) / 255, blue: CGFloat(l.2) / 255, alpha: l.3)
+        let dc = UIColor(red: CGFloat(d.0) / 255, green: CGFloat(d.1) / 255, blue: CGFloat(d.2) / 255, alpha: d.3)
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dc : lc })
+    }
+}
+
+extension UIColor {
+    convenience init(hex: String) {
         let h = hex.trimmingCharacters(in: .alphanumerics.inverted)
         var int: UInt64 = 0
         Scanner(string: h).scanHexInt64(&int)
-        let r, g, b: Double
-        switch h.count {
-        case 6:
-            r = Double((int >> 16) & 0xFF) / 255
-            g = Double((int >> 8)  & 0xFF) / 255
-            b = Double( int        & 0xFF) / 255
-        default:
-            (r, g, b) = (0, 0, 0)
+        guard h.count == 6 else {
+            self.init(red: 0, green: 0, blue: 0, alpha: 1)
+            return
         }
-        self.init(red: r, green: g, blue: b)
-    }
-
-    static func phase(named name: String) -> Color {
-        switch name {
-        case "Menstrual":  return Color(hex: "9a4a3e")
-        case "Follicular": return Color(hex: "8a9a7a")
-        case "Ovulatory":  return Color(hex: "c9856b")
-        default:           return Color(hex: "b67a5e")   // Luteal
-        }
+        self.init(red: CGFloat((int >> 16) & 0xFF) / 255,
+                  green: CGFloat((int >> 8) & 0xFF) / 255,
+                  blue: CGFloat(int & 0xFF) / 255,
+                  alpha: 1)
     }
 }

@@ -15,8 +15,8 @@ struct ConnectScreen: View {
             MoonView(
                 phase: 0.62,
                 size: 280,
-                litColor: Color(hex: "faf5ec"),
-                darkColor: Color(hex: "ece3d6"),
+                litColor: Color.lPaper,
+                darkColor: Color.lCream2,
                 showCraters: false,
                 showGlow: true
             )

@@ -140,7 +140,7 @@ struct ChipButton: View {
                 .clipShape(Capsule())
                 .overlay(
                     Capsule().stroke(
-                        selected ? Color.lPlum : Color(red: 42/255, green: 37/255, blue: 32/255).opacity(0.18),
+                        selected ? Color.lPlum : Color.lRuleStrong,
                         lineWidth: 1
                     )
                 )

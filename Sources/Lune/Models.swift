@@ -74,30 +74,6 @@ func cyclePhase(day: Int, length: Int = 28) -> CyclePhaseInfo {
     }
 }
 
-// MARK: - Static meal data (tuned per phase)
-let defaultRecipes: [String: [Recipe]] = [
-    "Menstrual": [
-        Recipe(name: "Warm lentil & spinach soup", time: "Morning", why: "Iron-rich warmth for the reset phase.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Dark chocolate & walnut oats", time: "Midday", why: "Magnesium ease for cramps and mood.", ingredients: [], steps: [], icon: "seed"),
-        Recipe(name: "Slow-cooked chickpea stew", time: "Evening", why: "Warming iron and fibre to replenish.", ingredients: [], steps: [], icon: "leaf"),
-    ],
-    "Follicular": [
-        Recipe(name: "Avocado & poached egg toast", time: "Morning", why: "Light protein for rising estrogen energy.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Quinoa & roasted veg salad", time: "Midday", why: "Fresh, raw foods support your building phase.", ingredients: [], steps: [], icon: "leaf"),
-        Recipe(name: "Lemon herb salmon fillet", time: "Evening", why: "Omega-3s and lean protein for growth.", ingredients: [], steps: [], icon: "salmon"),
-    ],
-    "Ovulatory": [
-        Recipe(name: "Berry chia smoothie bowl", time: "Morning", why: "Cooling antioxidants for peak warmth.", ingredients: [], steps: [], icon: "fruit"),
-        Recipe(name: "Fibre-rich grain & cucumber bowl", time: "Midday", why: "Cooling fibre helps process hormonal warmth.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Stuffed pepper with brown rice", time: "Evening", why: "Fibre and colour at your most vibrant.", ingredients: [], steps: [], icon: "leaf"),
-    ],
-    "Luteal": [
-        Recipe(name: "Oat porridge, banana, pumpkin seeds", time: "Morning", why: "Magnesium and slow carbs to soften cramping before it lands.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Salmon over fennel & cucumber", time: "Midday", why: "Omega-3s and fennel help with luteal-phase bloating.", ingredients: [], steps: [], icon: "salmon"),
-        Recipe(name: "Sweet potato & lentil bowl", time: "Evening", why: "Complex carbs and B vitamins steady mood as progesterone climbs.", ingredients: [], steps: [], icon: "leaf"),
-    ],
-]
-
 let phaseExplainer: [String: String] = [
     "Menstrual": "Your body is shedding and resetting — a time for warmth and replenishment.",
     "Follicular": "Estrogen is rising and so is your energy — a good time to build and experiment.",
@@ -180,3 +156,40 @@ let phaseDetails: [String: PhaseDetail] = [
         nutritionFocus: "Magnesium is your best friend — it eases cramping, supports mood, and is found in pumpkin seeds, dark chocolate, and leafy greens. Complex carbs like sweet potato and lentils steady blood sugar and serotonin. B vitamins help the liver process the hormonal shift."
     ),
 ]
+
+// MARK: - Recipe generator
+enum MealType: String, CaseIterable, Identifiable {
+    case breakfast = "Breakfast"
+    case lunch = "Lunch"
+    case dinner = "Dinner"
+    case snack = "Snack"
+    var id: String { rawValue }
+
+    /// The meal that fits the time of day.
+    static func forCurrentTime(_ date: Date = Date()) -> MealType {
+        switch Calendar.current.component(.hour, from: date) {
+        case 4..<11:  return .breakfast
+        case 11..<15: return .lunch
+        case 15..<17: return .snack
+        default:      return .dinner
+        }
+    }
+
+    /// Results title: "Three dinners for tonight".
+    var resultsTitle: String {
+        switch self {
+        case .breakfast: return "Three breakfasts"
+        case .lunch:     return "Three lunches"
+        case .dinner:    return "Three dinners for tonight"
+        case .snack:     return "Three snacks"
+        }
+    }
+}
+
+struct RecipeRequest: Equatable {
+    var meal: MealType
+    var include: [String]       // foods tapped on Today
+    var onHand: [String]        // the kitchen list
+    var notes: String
+    var servings: Int
+}

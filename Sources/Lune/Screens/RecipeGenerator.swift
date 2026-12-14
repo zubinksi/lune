@@ -1,0 +1,620 @@
+import SwiftUI
+
+// MARK: - Create a recipe
+// Opened from Today. Pick a meal, say what's in the kitchen, add a note,
+// and Ona builds three ideas around this phase's focus foods.
+struct RecipeGeneratorSheet: View {
+    @EnvironmentObject var appState: AppState
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var meal: MealType = .forCurrentTime()
+    @State private var include: [String]
+    @State private var draft = ""
+    @State private var notes = ""
+    @State private var servings = 1
+    @State private var showResults = false
+    @State private var detent: PresentationDetent = .fraction(0.82)
+    @FocusState private var focused: Field?
+
+    private enum Field { case kitchen, notes }
+
+    init(include: [String] = []) {
+        _include = State(initialValue: include)
+    }
+
+    private var phase: CyclePhaseInfo { appState.phaseInfo }
+
+    private var request: RecipeRequest {
+        RecipeRequest(meal: meal, include: include, onHand: appState.kitchen,
+                      notes: notes, servings: servings)
+    }
+
+    var body: some View {
+        NavigationStack {
+            form
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $showResults) {
+                    GeneratedIdeasView(request: request, onDone: { dismiss() })
+                        .environmentObject(appState)
+                        .toolbar(.hidden, for: .navigationBar)
+                }
+        }
+        .presentationDetents([.fraction(0.82), .large], selection: $detent)
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Color.lCream)
+        .onChange(of: showResults) { _, showing in
+            if showing { detent = .large }
+        }
+    }
+
+    // MARK: Form
+    private var form: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                contextChips.padding(.top, 10)
+
+                if !include.isEmpty {
+                    label("Starting with").padding(.top, 24)
+                    FlowLayout(spacing: 6) {
+                        ForEach(include, id: \.self) { item in
+                            removableChip(item) { include.removeAll { $0 == item } }
+                        }
+                    }
+                    .padding(.top, 10)
+                }
+
+                label("Which meal?").padding(.top, 24)
+                mealPicker.padding(.top, 10)
+
+                label("In your kitchen").padding(.top, 24)
+                kitchenField.padding(.top, 10)
+                if !appState.kitchen.isEmpty {
+                    FlowLayout(spacing: 6) {
+                        ForEach(appState.kitchen, id: \.self) { item in
+                            removableChip(item) { appState.kitchen.removeAll { $0 == item } }
+                        }
+                    }
+                    .padding(.top, 10)
+                }
+
+                label("Anything else?").padding(.top, 24)
+                notesField.padding(.top, 10)
+
+                servingsRow.padding(.top, 22)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) { createBar }
+        .background(Color.lCream)
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Create a recipe")
+                .font(LFont.displayRegular(30))
+                .foregroundColor(.lInk)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.lInk)
+                    .frame(width: 44, height: 44)
+                    .background(Color.lPaper)
+                    .clipShape(Circle())
+                    .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+            }
+            .accessibilityLabel("Close")
+        }
+    }
+
+    /// What Ona already knows: phase, mood, diet. Information only, not buttons.
+    private var contextChips: some View {
+        FlowLayout(spacing: 6) {
+            contextChip("\(phase.name) · Day \(appState.cycleDay)")
+            if let mood = appState.dailyLog.mood { contextChip(mood) }
+            ForEach(appState.profile.diet.prefix(2), id: \.self) { contextChip($0) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func contextChip(_ text: String) -> some View {
+        Text(text)
+            .font(LFont.body(12))
+            .foregroundColor(.lInk)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Color.phaseBand(named: phase.name))
+            .clipShape(Capsule())
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text.uppercased())
+            .font(LFont.mono(10))
+            .tracking(1.4)
+            .foregroundColor(.lInk3)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var mealPicker: some View {
+        HStack(spacing: 4) {
+            ForEach(MealType.allCases) { m in
+                let selected = meal == m
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) { meal = m }
+                } label: {
+                    Text(m.rawValue)
+                        .font(LFont.body(13, weight: selected ? .medium : .regular))
+                        .foregroundColor(selected ? .lInk : .lInk2)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(selected ? Color.lPaper : Color.clear)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .shadow(color: selected ? Color.black.opacity(0.08) : .clear, radius: 2, y: 1)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Color.lCream2)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .sensoryFeedback(.selection, trigger: meal)
+    }
+
+    private var kitchenField: some View {
+        HStack(spacing: 8) {
+            TextField(text: $draft) {
+                Text("Add an ingredient…").foregroundColor(.lInk3)
+            }
+            .font(LFont.body(14))
+            .foregroundColor(.lInk)
+            .focused($focused, equals: .kitchen)
+            .submitLabel(.done)
+            .autocorrectionDisabled()
+            .onSubmit(addDraft)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Color.lPaper)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .foregroundColor(focused == .kitchen ? Color.lPlum : Color.lRuleStrong))
+            .accessibilityLabel("Add an ingredient you have")
+
+            Button("Add", action: addDraft)
+                .font(LFont.body(13, weight: .medium))
+                .foregroundColor(.lPlum)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Color.lPlum, lineWidth: 1))
+                .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+    }
+
+    private func addDraft() {
+        let item = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !item.isEmpty else { return }
+        if !appState.kitchen.contains(where: { $0.caseInsensitiveCompare(item) == .orderedSame }) {
+            appState.kitchen.append(item)
+        }
+        draft = ""
+    }
+
+    private func removableChip(_ text: String, remove: @escaping () -> Void) -> some View {
+        Button(action: remove) {
+            HStack(spacing: 6) {
+                Text(text)
+                    .font(LFont.body(13))
+                    .foregroundColor(.lInk)
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundColor(.lInk2)
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 10)
+            .frame(minHeight: 32)
+            .background(Color.lPaper)
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Color.lRuleStrong, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove \(text)")
+    }
+
+    private var notesField: some View {
+        TextField(text: $notes, axis: .vertical) {
+            Text("Craving something warm, no oven, cooking for two…").foregroundColor(.lInk3)
+        }
+        .font(LFont.body(14))
+        .foregroundColor(.lInk)
+        .lineLimit(2...4)
+        .focused($focused, equals: .notes)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Color.lPaper)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .stroke(focused == .notes ? Color.lPlum : Color.lRuleStrong, lineWidth: 1))
+        .accessibilityLabel("Anything else")
+    }
+
+    private var servingsRow: some View {
+        HStack {
+            label("Servings")
+            Spacer()
+            HStack(spacing: 4) {
+                stepButton("minus", label: "Fewer servings", disabled: servings <= 1) { servings -= 1 }
+                Text("\(servings)")
+                    .font(LFont.displayRegular(24))
+                    .foregroundColor(.lInk)
+                    .frame(minWidth: 36)
+                    .accessibilityLabel("\(servings) serving\(servings == 1 ? "" : "s")")
+                stepButton("plus", label: "More servings", disabled: servings >= 8) { servings += 1 }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: servings)
+    }
+
+    private func stepButton(_ icon: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(disabled ? .lInk3 : .lPlum)
+                .frame(width: 44, height: 44)
+                .background(Color.lPaper)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(Color.lRuleStrong, lineWidth: 1))
+        }
+        .disabled(disabled)
+        .accessibilityLabel(label)
+    }
+
+    private var createBar: some View {
+        VStack(spacing: 8) {
+            Button {
+                focused = nil
+                addDraft()
+                showResults = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 14, weight: .medium))
+                    Text("Create \(meal.rawValue.lowercased()) ideas")
+                        .font(LFont.body(15, weight: .medium))
+                }
+                .foregroundColor(.lOnPlum)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Color.lPlum)
+                .clipShape(Capsule())
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .disabled(!appState.aiEnabled)
+            .opacity(appState.aiEnabled ? 1 : 0.4)
+
+            Text(appState.aiEnabled
+                 ? "3 ideas built around your \(phase.name.lowercased()) focus foods"
+                 : "Add an Anthropic API key in Settings to create recipes.")
+                .font(LFont.body(12))
+                .foregroundColor(.lInk3)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(Color.lCream)
+    }
+}
+
+// MARK: - Generated ideas
+struct GeneratedIdeasView: View {
+    @EnvironmentObject var appState: AppState
+    @Environment(\.dismiss) private var dismiss   // back to the options
+
+    let request: RecipeRequest
+    let onDone: () -> Void
+
+    @State private var recipes: [GeneratedRecipeData] = []
+    @State private var shownNames: [String] = []
+    @State private var loading = false
+    @State private var error: String? = nil
+    @State private var openRecipe: Recipe? = nil
+
+    private var phase: CyclePhaseInfo { appState.phaseInfo }
+
+    private var contextLine: String {
+        var parts = [phase.name, "Day \(appState.cycleDay)"]
+        if let mood = appState.dailyLog.mood { parts.append(mood) }
+        return parts.joined(separator: " · ").uppercased()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(contextLine)
+                        .font(LFont.mono(10))
+                        .tracking(1.4)
+                        .foregroundColor(.lInk3)
+                    Text(request.meal.resultsTitle)
+                        .font(LFont.displayRegular(34))
+                        .foregroundColor(.lInk)
+                        .padding(.top, 6)
+                        .accessibilityAddTraits(.isHeader)
+
+                    let inputs = request.include + request.onHand
+                    if !inputs.isEmpty {
+                        FlowLayout(spacing: 6) {
+                            ForEach(inputs, id: \.self) { item in
+                                Text(item)
+                                    .font(LFont.body(12))
+                                    .foregroundColor(.lInk)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 4)
+                                    .background(Color.lPaper)
+                                    .clipShape(Capsule())
+                                    .overlay(Capsule().stroke(Color.lRuleStrong, lineWidth: 1))
+                            }
+                        }
+                        .padding(.top, 14)
+                    }
+
+                    content.padding(.top, 24)
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
+            }
+            bottomBar
+        }
+        .background(Color.lCream.ignoresSafeArea())
+        .task {
+            if recipes.isEmpty && !loading { await generate() }
+        }
+        .fullScreenCover(item: $openRecipe) { recipe in
+            RecipeDetailView(recipe: recipe, currentPhase: phase.name)
+                .environmentObject(appState)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if loading {
+            HStack(spacing: 12) {
+                SpinnerView()
+                Text("Ona is putting ideas together…")
+                    .font(LFont.body(14))
+                    .italic()
+                    .foregroundColor(.lInk2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .cardStyle(radius: 18)
+            .accessibilityElement(children: .combine)
+        } else if let error {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Couldn't create recipes")
+                    .font(LFont.body(14, weight: .medium))
+                    .foregroundColor(.lRed)
+                Text(error)
+                    .font(LFont.body(12.5))
+                    .foregroundColor(.lInk2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Try again") { Task { await generate() } }
+                    .font(LFont.body(13, weight: .medium))
+                    .foregroundColor(.lPlum)
+                    .frame(minHeight: 44)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .cardStyle(radius: 18)
+        } else {
+            VStack(spacing: 12) {
+                ForEach(recipes, id: \.name) { r in
+                    IdeaCard(recipe: r, meal: request.meal, phase: phase.name) {
+                        openRecipe = asRecipe(r)
+                    }
+                }
+            }
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button { dismiss() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .medium))
+                    Text("Adjust")
+                        .font(LFont.body(14))
+                }
+                .foregroundColor(.lPlum)
+                .frame(minHeight: 44)
+            }
+            Spacer()
+            Button("Done", action: onDone)
+                .font(LFont.body(15, weight: .medium))
+                .foregroundColor(.lPlum)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+    }
+
+    private var bottomBar: some View {
+        HStack(spacing: 10) {
+            Button { dismiss() } label: {
+                Text("Change options")
+                    .font(LFont.body(14, weight: .medium))
+                    .foregroundColor(.lPlum)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .overlay(Capsule().stroke(Color.lPlum, lineWidth: 1))
+            }
+            Button { Task { await generate() } } label: {
+                Text("3 more ideas")
+                    .font(LFont.body(14, weight: .medium))
+                    .foregroundColor(.lOnPlum)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Color.lPlum)
+                    .clipShape(Capsule())
+            }
+            .disabled(loading)
+            .opacity(loading ? 0.5 : 1)
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(Color.lCream)
+    }
+
+    @MainActor
+    private func generate() async {
+        loading = true
+        error = nil
+        do {
+            let new = try await appState.generateRecipes(request, avoid: shownNames)
+            shownNames += new.map(\.name)
+            withAnimation(.easeInOut(duration: 0.2)) { recipes = new }
+        } catch {
+            self.error = "Ona couldn't reach the kitchen just now. Check your connection and try again."
+        }
+        loading = false
+    }
+
+    private func asRecipe(_ r: GeneratedRecipeData) -> Recipe {
+        Recipe(name: r.name,
+               time: "\(request.meal.rawValue) · \(r.time)",
+               why: r.why,
+               ingredients: r.ingredients,
+               steps: r.steps,
+               icon: validIcon(r.icon),
+               phase: phase.name)
+    }
+}
+
+/// The icon kinds FoodIconView can draw; anything else falls back to a bowl.
+func validIcon(_ icon: String?) -> String {
+    let kinds: Set<String> = ["bowl", "salmon", "leaf", "seed", "cup", "fruit"]
+    guard let icon, kinds.contains(icon) else { return "bowl" }
+    return icon
+}
+
+// MARK: - Idea card
+private struct IdeaCard: View {
+    @EnvironmentObject var appState: AppState
+    let recipe: GeneratedRecipeData
+    let meal: MealType
+    let phase: String
+    let open: () -> Void
+
+    private var isSaved: Bool { appState.savedRecipes.contains { $0.name == recipe.name } }
+
+    private var ingredientsLine: Text? {
+        let uses = recipe.uses ?? [], needs = recipe.needs ?? []
+        var line: Text? = nil
+        if !uses.isEmpty {
+            line = Text("Uses \(uses.joined(separator: ", "))").foregroundColor(.lInk).fontWeight(.medium)
+        }
+        if !needs.isEmpty {
+            let needText = Text("needs \(needs.joined(separator: ", "))").foregroundColor(.lInk2)
+            line = line.map { $0 + Text(" · ").foregroundColor(.lInk2) + needText } ?? needText
+        }
+        return line
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(recipe.time.uppercased())
+                        .font(LFont.mono(10))
+                        .tracking(1.4)
+                        .foregroundColor(.lInk3)
+                    Text(recipe.name)
+                        .font(LFont.displayRegular(23))
+                        .foregroundColor(.lInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Button(action: toggleSave) {
+                    Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundColor(.lPlum)
+                        .frame(width: 44, height: 44)
+                }
+                .padding(.top, -8)
+                .padding(.trailing, -10)
+                .accessibilityLabel(isSaved ? "Remove from saved" : "Save recipe")
+                .sensoryFeedback(.success, trigger: isSaved)
+            }
+
+            Text(recipe.why)
+                .font(LFont.body(13.5))
+                .foregroundColor(.lInk2)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+
+            if let nutrients = recipe.nutrients, !nutrients.isEmpty {
+                FlowLayout(spacing: 6) {
+                    ForEach(nutrients, id: \.self) { n in
+                        Text(n)
+                            .font(LFont.body(11.5))
+                            .foregroundColor(.lInk2)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(Color.lCream2)
+                            .clipShape(Capsule())
+                    }
+                }
+                .padding(.top, 12)
+            }
+
+            Rectangle().fill(Color.lRule).frame(height: 1)
+                .padding(.top, 14)
+                .padding(.bottom, 12)
+
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                if let line = ingredientsLine {
+                    line
+                        .font(LFont.body(12.5))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Text("View recipe")
+                    .font(LFont.body(13, weight: .medium))
+                    .foregroundColor(.lPlum)
+                    .fixedSize()
+            }
+        }
+        .padding(18)
+        .background(Color.lPaper)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .stroke(Color.lRule, lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onTapGesture(perform: open)
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "View recipe", open)
+    }
+
+    private func toggleSave() {
+        if isSaved {
+            appState.savedRecipes.removeAll { $0.name == recipe.name }
+        } else {
+            appState.savedRecipes.append(Recipe(
+                name: recipe.name,
+                time: "\(meal.rawValue) · \(recipe.time)",
+                why: recipe.why,
+                ingredients: recipe.ingredients,
+                steps: recipe.steps,
+                icon: validIcon(recipe.icon),
+                phase: phase))
+        }
+    }
+}

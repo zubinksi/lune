@@ -10,11 +10,11 @@ struct GeneratedRecipeData: Codable {
     let why: String
     let ingredients: [String]
     let steps: [String]
-}
-
-struct RecipeResponse: Codable {
-    let summary: String?
-    let recipes: [GeneratedRecipeData]
+    // Filled in by the recipe generator; absent from other responses.
+    var nutrients: [String]? = nil   // phase nutrients it delivers, e.g. "Magnesium"
+    var uses: [String]? = nil        // items from her kitchen list it uses
+    var needs: [String]? = nil       // main things to buy
+    var icon: String? = nil          // FoodIconView kind
 }
 
 struct OnaResponse: Codable {
@@ -602,7 +602,7 @@ func callAnthropicTweak(
     return try JSONDecoder().decode(GeneratedRecipeData.self, from: Data(cleaned.utf8))
 }
 
-// MARK: - Anthropic API call (shared with AppState for daily nourishment)
+// MARK: - Anthropic API call (shared with the recipe generator)
 func callAnthropic(prompt: String) async throws -> String {
     let proxyConfigured = !ProxyConfig.proxyURL.contains("your-subdomain")
 

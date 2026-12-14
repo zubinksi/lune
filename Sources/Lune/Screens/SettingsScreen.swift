@@ -3,7 +3,6 @@ import SwiftUI
 struct SettingsScreen: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
-    @State private var refreshed = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -98,35 +97,6 @@ struct SettingsScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(Color.lRule, lineWidth: 1))
-
-                    rule(40)
-
-                    // MARK: Refresh meals
-                    sectionLabel("Today's nourishment")
-                    Spacer().frame(height: 6)
-                    BodyText(text: "Updated preferences will apply tomorrow. Tap below to regenerate today's meals now.", size: 13)
-                    Spacer().frame(height: 16)
-
-                    Button {
-                        appState.clearNourishmentCache()
-                        refreshed = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: refreshed ? "checkmark" : "arrow.clockwise")
-                                .font(.system(size: 13, weight: .regular))
-                            Text(refreshed ? "Will refresh on home screen" : "Refresh today's meals")
-                                .font(LFont.body(14))
-                        }
-                        .foregroundColor(refreshed ? .lSageDeep : .lInk)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .background(Color.lPaper)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
-                    }
-                    .animation(.easeInOut(duration: 0.2), value: refreshed)
-                    .disabled(refreshed)
 
                     rule(40)
 

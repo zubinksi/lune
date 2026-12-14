@@ -43,7 +43,7 @@ struct ProgressDots: View {
         HStack(spacing: 6) {
             ForEach(0..<total, id: \.self) { i in
                 Capsule()
-                    .fill(i <= step ? Color.lPlum : Color(red: 42/255, green: 37/255, blue: 32/255).opacity(0.15))
+                    .fill(i <= step ? Color.lPlum : Color.lInk.opacity(0.15))
                     .frame(width: i == step ? 22 : 6, height: 6)
                     .animation(.easeInOut(duration: 0.25), value: step)
             }

@@ -250,6 +250,7 @@ struct RecipeDetailView: View {
     @MainActor
     private func renderShareCard() {
         let card = RecipeShareCard(recipe: display, phase: currentPhase)
+            .environment(\.colorScheme, .light)   // share images always use the light palette
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3.0
         if let image = renderer.uiImage {
