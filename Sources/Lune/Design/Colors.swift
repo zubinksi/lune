@@ -59,7 +59,7 @@ extension Color {
         case "Menstrual":  return Color(light: "A3443A", dark: "E58A7E")
         case "Follicular": return Color(light: "557346", dark: "A3C192")
         case "Ovulatory":  return Color(light: "98561A", dark: "E7A35A")
-        default:           return Color(light: "9C5238", dark: "E09878")   // Luteal
+        default:           return Color(light: "56608A", dark: "A7B0D6")   // Luteal: dusk blue, the one cool phase, so it never reads as ovulation
         }
     }
 
@@ -69,7 +69,7 @@ extension Color {
         case "Menstrual":  return Color(light: "EBDBD3", dark: "342428")
         case "Follicular": return Color(light: "E2E1D5", dark: "2B2C2B")
         case "Ovulatory":  return Color(light: "EEDFCB", dark: "342823")
-        default:           return Color(light: "ECD9D0", dark: "33272A")   // Luteal
+        default:           return Color(light: "E4E1E6", dark: "2D2B36")   // Luteal
         }
     }
 

@@ -456,8 +456,6 @@ struct CycleGauge: View {
     var decorative: Bool = false
     var showLabels: Bool = true
 
-    private var days: [Int] { Array(1...max(1, length)) }
-
     private struct Segment: Identifiable {
         let label: String
         let phase: String
@@ -472,18 +470,45 @@ struct CycleGauge: View {
          Segment(label: "Luteal", phase: "Luteal", days: max(1, length - 16))]
     }
 
+    // Days are 2 pt apart; each phase starts after a wider 6 pt gap, so the change from
+    // one phase to the next reads even where two phase colours are close.
+    private let dayGap: CGFloat = 2
+    private let phaseGap: CGFloat = 6
+
+    /// The first day of each segment, counting from 1.
+    private func start(of index: Int) -> Int {
+        segments.prefix(index).reduce(1) { $0 + $1.days }
+    }
+
+    /// Width of one day's tick for a gauge `width` wide.
+    private func tickWidth(_ width: CGFloat) -> CGFloat {
+        let count = CGFloat(segments.count)
+        let total = CGFloat(segments.reduce(0) { $0 + $1.days })
+        let gaps = dayGap * (total - count) + phaseGap * (count - 1)
+        return max(1, (width - gaps) / total)
+    }
+
+    private func segmentWidth(_ seg: Segment, tick: CGFloat) -> CGFloat {
+        tick * CGFloat(seg.days) + dayGap * CGFloat(seg.days - 1)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 2) {
-                ForEach(days, id: \.self) { d in
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(color(for: d))
-                        .frame(height: 8)
+        GeometryReader { g in
+            let tick = tickWidth(g.size.width)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: phaseGap) {
+                    ForEach(Array(segments.enumerated()), id: \.element.id) { i, seg in
+                        HStack(spacing: dayGap) {
+                            ForEach(start(of: i)..<(start(of: i) + seg.days), id: \.self) { d in
+                                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                                    .fill(color(for: d))
+                                    .frame(width: tick, height: 8)
+                            }
+                        }
+                    }
                 }
-            }
-            if showLabels {
-                GeometryReader { g in
-                    HStack(spacing: 0) {
+                if showLabels {
+                    HStack(spacing: phaseGap) {
                         ForEach(segments) { seg in
                             let current = !decorative && cyclePhase(day: day, length: length).name == seg.phase
                             Text(seg.label.uppercased())
@@ -491,14 +516,14 @@ struct CycleGauge: View {
                                 .tracking(0.6)
                                 .foregroundColor(current ? Color.phase(named: seg.phase) : .lInk3)
                                 .lineLimit(1)
-                                .frame(width: g.size.width * CGFloat(seg.days) / CGFloat(max(1, length)),
-                                       alignment: .leading)
+                                .frame(width: segmentWidth(seg, tick: tick), alignment: .leading)
                         }
                     }
+                    .frame(height: 12)
                 }
-                .frame(height: 12)
             }
         }
+        .frame(height: showLabels ? 26 : 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(decorative ? "" : "Day \(day) of a \(length)-day cycle")
         .accessibilityHidden(decorative)

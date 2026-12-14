@@ -21,7 +21,7 @@ SURFACES = {
     "paper-menstrual":  ("EBDBD3", "342428"),
     "paper-follicular": ("E2E1D5", "2B2C2B"),
     "paper-ovulatory":  ("EEDFCB", "342823"),
-    "paper-luteal":     ("ECD9D0", "33272A"),
+    "paper-luteal":     ("E4E1E6", "2D2B36"),
 }
 STRENGTH = {"light": 4.2, "dark": 3.0}  # grain amplitude in 0-255 units
 BLANK = (720, 760, 1620, 930)          # an empty patch of the sheet, bottom right
