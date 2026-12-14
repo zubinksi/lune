@@ -304,12 +304,8 @@ struct HomeScreen: View {
             Button {
                 generator = GeneratorLaunch(include: [])
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 14, weight: .medium))
-                    Text("Create a recipe")
-                        .font(LFont.body(15, weight: .medium))
-                }
+                Text("Create a recipe")
+                    .font(LFont.body(15, weight: .medium))
                 .foregroundColor(.lOnPlum)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Color.lPlum)

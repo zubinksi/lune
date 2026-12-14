@@ -281,12 +281,8 @@ struct RecipeGeneratorSheet: View {
                 addDraft()
                 showResults = true
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 14, weight: .medium))
-                    Text("Create \(meal.rawValue.lowercased()) ideas")
-                        .font(LFont.body(15, weight: .medium))
-                }
+                Text("Create \(meal.rawValue.lowercased()) ideas")
+                    .font(LFont.body(15, weight: .medium))
                 .foregroundColor(.lOnPlum)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(Color.lPlum)
