@@ -1,8 +1,8 @@
 import SwiftUI
 
 // MARK: - Today
-// The phase guide. A phase band with the day, the phase and a day-by-day cycle gauge;
-// a headline focus chosen by mood; three focus foods as tiles with their illustrations;
+// The phase guide. A header, a step lighter than the page, with the day, the phase and a cycle gauge;
+// a headline focus chosen by mood; three focus foods as tiles on the phase's band paper;
 // a card of the phase's other benefits as one-line food pills. Tapping a tile or pill
 // picks it; "Create a recipe · N" opens the generator with the picks. No tab bar:
 // profile sits top right, saved recipes beside the main button.
@@ -106,7 +106,7 @@ struct HomeScreen: View {
         }
     }
 
-    // MARK: - Header (phase band)
+    // MARK: - Header
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
@@ -159,7 +159,7 @@ struct HomeScreen: View {
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 16)
-        .background(PaperBackground(phase: phase.name).ignoresSafeArea(edges: .top))
+        .background(PaperBackground().overlay(Color.lHeaderLift).ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) { EdgeRule() }
     }
 

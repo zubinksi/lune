@@ -28,6 +28,9 @@ extension Color {
     static let lRaisedBottom = Color(light: "F4EFE6", dark: "231F26")
     static let lRaisedShadow = Color(lightRGBA: (35, 31, 27, 0.05), darkRGBA: (0, 0, 0, 0.0))
     static let lRaisedEdge   = Color(lightRGBA: (35, 31, 27, 0.12), darkRGBA: (242, 236, 228, 0.12))
+    /// Laid over the page paper to make the Today header one step lighter than the page:
+    /// it reads as its own band without a colour, leaving phase colour to the gauge and moon.
+    static let lHeaderLift   = Color(lightRGBA: (255, 255, 255, 0.5), darkRGBA: (255, 255, 255, 0.06))
 
     // MARK: Tint — interactive elements only
     static let lPlum     = Color(light: "7A4F6E", dark: "D3A6C6")
@@ -60,7 +63,7 @@ extension Color {
         }
     }
 
-    /// A quiet wash of the phase colour, for the Today header band.
+    /// A quiet wash of the phase colour: the Today food tiles and the generator's context chips.
     static func phaseBand(named name: String) -> Color {
         switch name {
         case "Menstrual":  return Color(light: "EBDBD3", dark: "342428")
