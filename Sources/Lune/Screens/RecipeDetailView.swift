@@ -18,13 +18,6 @@ struct RecipeDetailView: View {
         appState.savedRecipes.contains { $0.name == display.name }
     }
 
-    var iconColor: Color {
-        switch display.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     private var canTweak: Bool {
         !tweakText.trimmingCharacters(in: .whitespaces).isEmpty && !tweakLoading
@@ -40,14 +33,9 @@ struct RecipeDetailView: View {
 
                     // Icon + phase/time pill
                     HStack(alignment: .center, spacing: 16) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(Color.lPaper)
-                                .frame(width: 72, height: 72)
-                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .stroke(Color.lRule, lineWidth: 1))
-                            FoodIconView(kind: display.icon, size: 46, color: iconColor)
-                        }
+                        RecipeFoodTile(recipe: display,
+                                       phase: display.phase.isEmpty ? currentPhase : display.phase,
+                                       size: 80)
 
                         HStack(spacing: 5) {
                             Text(currentPhase)
@@ -290,13 +278,6 @@ struct RecipeShareCard: View {
     let recipe: Recipe
     let phase: String
 
-    private var iconColor: Color {
-        switch recipe.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -338,14 +319,7 @@ struct RecipeShareCard: View {
 
             // Icon
             HStack {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.lPaper)
-                        .frame(width: 72, height: 72)
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
-                    FoodIconView(kind: recipe.icon, size: 46, color: iconColor)
-                }
+                RecipeFoodTile(recipe: recipe, phase: phase, size: 80)
                 Spacer()
             }
             .padding(.horizontal, 24)

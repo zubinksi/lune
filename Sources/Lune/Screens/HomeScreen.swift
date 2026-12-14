@@ -608,23 +608,10 @@ struct RecipeCard: View {
         appState.savedRecipes.contains { $0.name == recipe.name }
     }
 
-    var iconColor: Color {
-        switch recipe.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.lCream)
-                    .frame(width: 64, height: 64)
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
-                FoodIconView(kind: recipe.icon, size: 42, color: iconColor)
-            }
+            RecipeFoodTile(recipe: recipe, phase: recipe.phase, size: 64, radius: 14)
 
             VStack(alignment: .leading, spacing: 4) {
                 Eyebrow(recipe.time.uppercased())
@@ -669,25 +656,11 @@ struct NourishmentCard: View {
         appState.savedRecipes.contains { $0.name == recipe.name }
     }
 
-    var iconColor: Color {
-        switch recipe.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     var body: some View {
         Button { showDetail = true } label: {
             HStack(alignment: .center, spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.lCream)
-                        .frame(width: 52, height: 52)
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
-                    FoodIconView(kind: recipe.icon, size: 34, color: iconColor)
-                }
+                RecipeFoodTile(recipe: recipe, phase: recipe.phase, size: 52, radius: 12)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Eyebrow(recipe.time)

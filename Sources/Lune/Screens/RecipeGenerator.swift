@@ -502,19 +502,6 @@ private struct IdeaCard: View {
 
     private var isSaved: Bool { appState.savedRecipes.contains { $0.name == recipe.name } }
 
-    private var ingredientsLine: Text? {
-        let uses = recipe.uses ?? [], needs = recipe.needs ?? []
-        var line: Text? = nil
-        if !uses.isEmpty {
-            line = Text("Uses \(uses.joined(separator: ", "))").foregroundColor(.lInk).fontWeight(.medium)
-        }
-        if !needs.isEmpty {
-            let needText = Text("needs \(needs.joined(separator: ", "))").foregroundColor(.lInk2)
-            line = line.map { $0 + Text(" · ").foregroundColor(.lInk2) + needText } ?? needText
-        }
-        return line
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
@@ -555,23 +542,6 @@ private struct IdeaCard: View {
                     .foregroundColor(.lInk3)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
-            }
-
-            EdgeRule()
-                .padding(.top, 14)
-                .padding(.bottom, 12)
-
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if let line = ingredientsLine {
-                    line
-                        .font(LFont.body(12.5))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Text("View recipe")
-                    .font(LFont.body(13, weight: .medium))
-                    .foregroundColor(.lPlum)
-                    .fixedSize()
             }
         }
         .padding(18)
