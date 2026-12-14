@@ -41,7 +41,7 @@ struct RecipeGeneratorSheet: View {
         }
         .presentationDetents([.fraction(0.82), .large], selection: $detent)
         .presentationDragIndicator(.visible)
-        .presentationBackground(Color.lCream)
+        .presentationBackground { PaperBackground() }
         .onChange(of: showResults) { _, showing in
             if showing { detent = .large }
         }
@@ -89,7 +89,7 @@ struct RecipeGeneratorSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { createBar }
-        .background(Color.lCream)
+        .background(PaperBackground().ignoresSafeArea())
     }
 
     private var header: some View {
@@ -104,10 +104,9 @@ struct RecipeGeneratorSheet: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundColor(.lInk)
                     .frame(width: 44, height: 44)
-                    .background(Color.lPaper)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                    .raised(Circle())
             }
+            .buttonStyle(ScaleButtonStyle())
             .accessibilityLabel("Close")
         }
     }
@@ -123,13 +122,15 @@ struct RecipeGeneratorSheet: View {
     }
 
     private func contextChip(_ text: String) -> some View {
-        Text(text)
-            .font(LFont.body(12))
+        Text(text.uppercased())
+            .font(LFont.mono(10))
+            .tracking(0.8)
             .foregroundColor(.lInk)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
             .background(Color.phaseBand(named: phase.name))
             .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(Color.lRule, lineWidth: 1))
     }
 
     private func label(_ text: String) -> some View {
@@ -151,17 +152,17 @@ struct RecipeGeneratorSheet: View {
                         .font(LFont.body(13, weight: selected ? .medium : .regular))
                         .foregroundColor(selected ? .lInk : .lInk2)
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(selected ? Color.lPaper : Color.clear)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .shadow(color: selected ? Color.black.opacity(0.08) : .clear, radius: 2, y: 1)
+                        .background {
+                            if selected { RaisedBackground(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
+                        }
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .padding(4)
-        .background(Color.lCream2)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(Color.lCream2.shadow(.inner(color: .black.opacity(0.10), radius: 2, x: 0, y: 1))))
         .sensoryFeedback(.selection, trigger: meal)
     }
 
@@ -178,11 +179,9 @@ struct RecipeGeneratorSheet: View {
             .onSubmit(addDraft)
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .background(Color.lPaper)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .surface(radius: 12)
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                .foregroundColor(focused == .kitchen ? Color.lPlum : Color.lRuleStrong))
+                .strokeBorder(focused == .kitchen ? Color.lPlum : Color.clear, lineWidth: 1))
             .accessibilityLabel("Add an ingredient you have")
 
             Button("Add", action: addDraft)
@@ -190,8 +189,7 @@ struct RecipeGeneratorSheet: View {
                 .foregroundColor(.lPlum)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.lPlum, lineWidth: 1))
+                .raised(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }
@@ -218,9 +216,7 @@ struct RecipeGeneratorSheet: View {
             .padding(.leading, 12)
             .padding(.trailing, 10)
             .frame(minHeight: 32)
-            .background(Color.lPaper)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(Color.lRuleStrong, lineWidth: 1))
+            .raised(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Remove \(text)")
@@ -236,10 +232,9 @@ struct RecipeGeneratorSheet: View {
         .focused($focused, equals: .notes)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(Color.lPaper)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .surface(radius: 12)
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .stroke(focused == .notes ? Color.lPlum : Color.lRuleStrong, lineWidth: 1))
+            .strokeBorder(focused == .notes ? Color.lPlum : Color.clear, lineWidth: 1))
         .accessibilityLabel("Anything else")
     }
 
@@ -266,10 +261,9 @@ struct RecipeGeneratorSheet: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundColor(disabled ? .lInk3 : .lPlum)
                 .frame(width: 44, height: 44)
-                .background(Color.lPaper)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(Color.lRuleStrong, lineWidth: 1))
+                .raised(Circle())
         }
+        .buttonStyle(.plain)
         .disabled(disabled)
         .accessibilityLabel(label)
     }
@@ -283,10 +277,9 @@ struct RecipeGeneratorSheet: View {
             } label: {
                 Text("Create \(meal.rawValue.lowercased()) ideas")
                     .font(LFont.body(15, weight: .medium))
-                .foregroundColor(.lOnPlum)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Color.lPlum)
-                .clipShape(Capsule())
+                    .foregroundColor(.lOnPlum)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .raisedPlum(Capsule())
             }
             .buttonStyle(ScaleButtonStyle())
             .disabled(!appState.aiEnabled)
@@ -302,7 +295,7 @@ struct RecipeGeneratorSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 8)
-        .background(Color.lCream)
+        .background(PaperBackground().ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -354,7 +347,7 @@ struct GeneratedIdeasView: View {
                                     .padding(.vertical, 4)
                                     .background(Color.lPaper)
                                     .clipShape(Capsule())
-                                    .overlay(Capsule().stroke(Color.lRuleStrong, lineWidth: 1))
+                                    .overlay(Capsule().strokeBorder(Color.lRule, lineWidth: 1))
                             }
                         }
                         .padding(.top, 14)
@@ -448,15 +441,14 @@ struct GeneratedIdeasView: View {
                     .font(LFont.body(14, weight: .medium))
                     .foregroundColor(.lPlum)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .overlay(Capsule().stroke(Color.lPlum, lineWidth: 1))
+                    .raised(Capsule())
             }
             Button { Task { await generate() } } label: {
                 Text("3 more ideas")
                     .font(LFont.body(14, weight: .medium))
                     .foregroundColor(.lOnPlum)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(Color.lPlum)
-                    .clipShape(Capsule())
+                    .raisedPlum(Capsule())
             }
             .disabled(loading)
             .opacity(loading ? 0.5 : 1)
@@ -465,7 +457,7 @@ struct GeneratedIdeasView: View {
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 8)
-        .background(Color.lCream)
+        .background(PaperBackground().ignoresSafeArea(edges: .bottom))
     }
 
     @MainActor
@@ -557,21 +549,15 @@ private struct IdeaCard: View {
                 .padding(.top, 8)
 
             if let nutrients = recipe.nutrients, !nutrients.isEmpty {
-                FlowLayout(spacing: 6) {
-                    ForEach(nutrients, id: \.self) { n in
-                        Text(n)
-                            .font(LFont.body(11.5))
-                            .foregroundColor(.lInk2)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
-                            .background(Color.lCream2)
-                            .clipShape(Capsule())
-                    }
-                }
-                .padding(.top, 12)
+                Text(nutrients.joined(separator: " · ").uppercased())
+                    .font(LFont.mono(10))
+                    .tracking(0.8)
+                    .foregroundColor(.lInk3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
             }
 
-            Rectangle().fill(Color.lRule).frame(height: 1)
+            EdgeRule()
                 .padding(.top, 14)
                 .padding(.bottom, 12)
 
@@ -589,10 +575,7 @@ private struct IdeaCard: View {
             }
         }
         .padding(18)
-        .background(Color.lPaper)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .stroke(Color.lRule, lineWidth: 1))
+        .surface(radius: 18)
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .onTapGesture(perform: open)
         .accessibilityElement(children: .contain)

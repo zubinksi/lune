@@ -32,8 +32,9 @@ struct WhySheet: View {
                             .font(LFont.displayRegular(34))
                             .foregroundColor(.lInk)
                             .accessibilityAddTraits(.isHeader)
-                        Text("\(detail?.days ?? "") · you're on day \(appState.cycleDay)")
-                            .font(LFont.body(13.5))
+                        Text("\(detail?.days ?? "") · Day \(appState.cycleDay)".uppercased())
+                            .font(LFont.mono(10.5))
+                            .tracking(0.8)
                             .foregroundColor(.lInk2)
                     }
                     Spacer()
@@ -69,10 +70,7 @@ struct WhySheet: View {
                         paragraph(detail.nutritionFocus)
                     }
                     .padding(16)
-                    .background(Color.lPaper)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Color.lRule, lineWidth: 1))
+                    .surface(radius: 16)
                 }
 
                 section("Coming up") {
@@ -86,13 +84,14 @@ struct WhySheet: View {
         .background(PaperBackground().ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Color.lCream)
+        .presentationBackground { PaperBackground() }
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(LFont.body(13, weight: .medium))
+            Text(title.uppercased())
+                .font(LFont.mono(10.5))
+                .tracking(1.2)
                 .foregroundColor(.lInk3)
                 .accessibilityAddTraits(.isHeader)
             content()

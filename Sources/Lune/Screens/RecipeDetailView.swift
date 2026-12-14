@@ -150,18 +150,21 @@ struct RecipeDetailView: View {
                                 .onSubmit { Task { await performTweak() } }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 12)
-                                .background(Color.lCream)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color.lRule, lineWidth: 1))
+                                .surface(radius: 12)
 
                             Button { Task { await performTweak() } } label: {
                                 Text(tweakLoading ? "…" : "Go")
                                     .font(LFont.body(14, weight: .medium))
-                                    .foregroundColor(canTweak ? .lCream : .lInk3)
+                                    .foregroundColor(canTweak ? .lOnPlum : .lInk3)
                                     .frame(width: 52, height: 52)
-                                    .background(canTweak ? Color.lPlum : Color.lCream2)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background {
+                                        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        if canTweak {
+                                            RaisedBackground(shape: shape, style: .plum)
+                                        } else {
+                                            shape.fill(Color.lCream2)
+                                        }
+                                    }
                             }
                             .disabled(!canTweak)
                         }
@@ -181,10 +184,7 @@ struct RecipeDetailView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.lPaper)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Color.lRule, lineWidth: 1))
+                    .surface(radius: 16)
 
                     Spacer().frame(height: 60)
                 }
@@ -217,9 +217,7 @@ struct RecipeDetailView: View {
                             .font(.system(size: 15, weight: .regular))
                             .foregroundColor(isSaved ? .lPlum : .lInk2)
                             .frame(width: 36, height: 36)
-                            .background(Color.lPaper)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                            .raised(Circle())
                     }
                     .animation(.easeInOut(duration: 0.15), value: isSaved)
 
@@ -228,17 +226,15 @@ struct RecipeDetailView: View {
                             .font(.system(size: 15, weight: .regular))
                             .foregroundColor(.lInk2)
                             .frame(width: 36, height: 36)
-                            .background(Color.lPaper)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                            .raised(Circle())
                     }
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
-            .background(Color.lCream)
+            .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
-        .presentationBackground(Color.lCream)
+        .presentationBackground { PaperBackground() }
         .sheet(isPresented: $showShareSheet) {
             if let img = shareImage {
                 ShareSheet(items: [img])

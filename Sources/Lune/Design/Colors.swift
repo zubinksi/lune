@@ -11,7 +11,7 @@ import UIKit
 extension Color {
     // MARK: Neutrals
     static let lCream  = Color(light: "F5F0E8", dark: "17141A")   // background
-    static let lPaper  = Color(light: "FFFCF7", dark: "221E25")   // cards, sheets' inner surfaces
+    static let lPaper  = Color(light: "FAF6EF", dark: "221E25")   // cards, sheets' inner surfaces: close to the page, edged by `surface()`
     static let lCream2 = Color(light: "E9E3DA", dark: "2C2730")   // subtle fill: segmented tracks, wells
     static let lInk    = Color(light: "231F1B", dark: "F2ECE4")   // primary text
     static let lInk2   = Color(light: "5E554B", dark: "B8AEA3")   // secondary text
@@ -19,9 +19,21 @@ extension Color {
     static let lRule   = Color(lightRGBA: (35, 31, 27, 0.10), darkRGBA: (242, 236, 228, 0.12))
     static let lRuleStrong = Color(lightRGBA: (35, 31, 27, 0.14), darkRGBA: (242, 236, 228, 0.18))
 
+    // MARK: Depth — the two-line edge and raised controls (see Atoms.swift)
+    /// The light inner hairline of a surface's two-line edge.
+    static let lHighlight   = Color(lightRGBA: (255, 255, 255, 0.6), darkRGBA: (255, 255, 255, 0.05))
+    static let lRaisedTop    = Color(light: "FBF7F0", dark: "2D2831")
+    static let lRaisedBottom = Color(light: "EFE8DC", dark: "231F26")
+    static let lRaisedEdge   = Color(lightRGBA: (35, 31, 27, 0.12), darkRGBA: (242, 236, 228, 0.12))
+
     // MARK: Tint — interactive elements only
     static let lPlum     = Color(light: "7A4F6E", dark: "D3A6C6")
     static let lPlumDeep = Color(light: "5C3653", dark: "E4C3DA")   // pressed
+    static let lPlumTop        = Color(light: "83577A", dark: "DDB3D0")   // raised plum gradient
+    static let lPlumBottom     = Color(light: "6F4664", dark: "C99CBD")
+    static let lPlumPressedTop = Color(light: "6D4462", dark: "C394B6")   // selected: pressed in
+    static let lPlumPressedBottom = Color(light: "7E5273", dark: "D3A6C6")
+    static let lPlumEdge       = Color(light: "5C3653", dark: "B48AA8")
     /// Text and icons drawn on a plum fill.
     static let lOnPlum   = Color(light: "F5F0E8", dark: "17141A")
 

@@ -126,9 +126,7 @@ struct CraveSearchSection: View {
                                     .foregroundColor(.lInk2)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
-                                    .background(Color.lCream)
-                                    .clipShape(Capsule())
-                                    .overlay(Capsule().stroke(Color.lRule, lineWidth: 1))
+                                    .raised(Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -218,10 +216,7 @@ struct CraveSearchSection: View {
                 }
             }
             .padding(16)
-            .background(Color.lPaper)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.lRule, lineWidth: 1))
+            .surface(radius: 18)
         }
         .padding(.horizontal, embedded ? 0 : 24)
         .animation(.easeInOut(duration: 0.2), value: loading)

@@ -12,18 +12,6 @@ struct ConnectScreen: View {
         ZStack(alignment: .topTrailing) {
             PaperBackground().ignoresSafeArea()
 
-            MoonView(
-                phase: 0.62,
-                size: 280,
-                litColor: Color.lPaper,
-                darkColor: Color.lCream2,
-                showCraters: false,
-                showGlow: true
-            )
-            .opacity(0.7)
-            .offset(x: 60, y: -20)
-            .allowsHitTesting(false)
-
             VStack(alignment: .leading, spacing: 0) {
                 Spacer()
 
@@ -44,6 +32,11 @@ struct ConnectScreen: View {
                 BodyText(text: "Ona learns your cycle and gently shapes each day's food around it.",
                          size: 15.5)
                     .frame(maxWidth: 300, alignment: .leading)
+
+                Spacer().frame(height: 24)
+
+                // The cycle as a motif: every day in its phase's colour.
+                CycleGauge(day: 28, length: 28, decorative: true)
 
                 Spacer().frame(height: 28)
 
@@ -124,10 +117,7 @@ struct ConnectScreen: View {
                     .foregroundColor(.lPlum)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
-                    .background(Color.lPaper)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.lRule, lineWidth: 1))
+                    .raised(Capsule())
             }
         }
     }
@@ -151,9 +141,7 @@ struct ConnectScreen: View {
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(.lInk)
                             .frame(width: 36, height: 36)
-                            .background(Color.lCream)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                            .raised(Circle())
                     }
 
                     Text("\(manualLength) days")
@@ -168,18 +156,14 @@ struct ConnectScreen: View {
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(.lInk)
                             .frame(width: 36, height: 36)
-                            .background(Color.lCream)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                            .raised(Circle())
                     }
 
                     Spacer()
                 }
             }
             .padding(18)
-            .background(Color.lPaper)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
+            .surface(radius: 14)
 
             Spacer().frame(height: 12)
 
@@ -194,9 +178,7 @@ struct ConnectScreen: View {
                     .tint(Color.lPlum)
             }
             .padding(18)
-            .background(Color.lPaper)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
+            .surface(radius: 14)
 
             Spacer().frame(height: 8)
             Text("Ona will use this to estimate where you are in your cycle. You can update it any time in Settings.")

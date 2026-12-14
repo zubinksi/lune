@@ -22,10 +22,7 @@ struct SettingsScreen: View {
                         .font(LFont.body(15))
                         .foregroundColor(.lInk)
                         .padding(18)
-                        .background(Color.lPaper)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
+                        .surface(radius: 14)
 
                     rule(40)
 
@@ -93,10 +90,7 @@ struct SettingsScreen: View {
                             .padding(12)
                             .frame(minHeight: 90)
                     }
-                    .background(Color.lPaper)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.lRule, lineWidth: 1))
+                    .surface(radius: 14)
 
                     rule(40)
 
@@ -150,9 +144,7 @@ struct SettingsScreen: View {
                                 .foregroundColor(.lInk2)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 44)
-                                .background(Color.lPaper)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.lRule, lineWidth: 1))
+                                .raised(Capsule())
                         }
                     } else {
                         // Manual entry
@@ -173,9 +165,7 @@ struct SettingsScreen: View {
                                     .font(.system(size: 13, weight: .medium))
                                     .foregroundColor(.lInk)
                                     .frame(width: 34, height: 34)
-                                    .background(Color.lPaper)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                                    .raised(Circle())
                             }
 
                             Text("\(appState.profile.manualCycleLength) days")
@@ -193,17 +183,13 @@ struct SettingsScreen: View {
                                     .font(.system(size: 13, weight: .medium))
                                     .foregroundColor(.lInk)
                                     .frame(width: 34, height: 34)
-                                    .background(Color.lPaper)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                                    .raised(Circle())
                             }
 
                             Spacer()
                         }
                         .padding(16)
-                        .background(Color.lPaper)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
+                        .surface(radius: 14)
 
                         Spacer().frame(height: 14)
 
@@ -225,9 +211,7 @@ struct SettingsScreen: View {
                         .labelsHidden()
                         .tint(Color.lPlum)
                         .padding(16)
-                        .background(Color.lPaper)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
+                        .surface(radius: 14)
 
                         Spacer().frame(height: 14)
 
@@ -244,9 +228,7 @@ struct SettingsScreen: View {
                             }
                             .frame(maxWidth: .infinity)
                             .frame(height: 44)
-                            .background(Color.lPaper)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.lRule, lineWidth: 1))
+                            .raised(Capsule())
                         }
                     }
 
@@ -271,30 +253,30 @@ struct SettingsScreen: View {
                         .foregroundColor(.lPlum)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
-                        .background(Color.lCream)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color.lRule, lineWidth: 1))
+                        .raised(Capsule())
                 }
             }
             .padding(.horizontal, 24)
             .padding(.top, 20)
-            .background(Color.lCream)
+            .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
-        .presentationBackground(Color.lCream)
+        .presentationBackground { PaperBackground() }
     }
 
     // MARK: - Helpers
 
     private func sectionLabel(_ text: String) -> some View {
-        Text(text)
-            .font(LFont.display(20))
-            .foregroundColor(.lInk)
+        Text(text.uppercased())
+            .font(LFont.mono(11))
+            .tracking(1.2)
+            .foregroundColor(.lInk2)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func rule(_ spacing: CGFloat) -> some View {
         Group {
             Spacer().frame(height: spacing)
-            Divider().background(Color.lRule)
+            EdgeRule()
             Spacer().frame(height: spacing)
         }
     }

@@ -1,5 +1,34 @@
 import SwiftUI
 
+// MARK: - Printed food illustration
+/// The food's printed illustration from Assets.xcassets/Food ("food-pumpkin-seeds"), cut out
+/// on transparency so it sits on any surface. Falls back to the line icon if a food has no image.
+struct FoodImage: View {
+    let name: String
+    var fallbackKind: String = "bowl"
+    var size: CGFloat = 58
+
+    static func assetName(for name: String) -> String {
+        "food-" + name.lowercased().replacingOccurrences(of: " ", with: "-")
+    }
+
+    var body: some View {
+        let asset = Self.assetName(for: name)
+        Group {
+            if UIImage(named: asset) != nil {
+                Image(asset)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+            } else {
+                FoodIconView(kind: fallbackKind, size: size * 0.6, color: .lInk2)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 // Line-illustration food icons — faithfully ported from tokens.jsx FoodIcon component.
 struct FoodIconView: View {
     let kind: String

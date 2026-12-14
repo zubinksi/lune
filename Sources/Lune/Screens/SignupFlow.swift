@@ -34,20 +34,23 @@ struct SignupHeaderView: View {
     }
 }
 
-// MARK: - Progress dots
+// MARK: - Progress bar
+/// One plum segment per onboarding step.
 struct ProgressDots: View {
     let step: Int
     let total: Int
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             ForEach(0..<total, id: \.self) { i in
                 Capsule()
-                    .fill(i <= step ? Color.lPlum : Color.lInk.opacity(0.15))
-                    .frame(width: i == step ? 22 : 6, height: 6)
-                    .animation(.easeInOut(duration: 0.25), value: step)
+                    .fill(i <= step ? Color.lPlum : Color.lInk.opacity(0.12))
+                    .frame(width: 26, height: 4)
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: step)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(step + 1) of \(total)")
     }
 }
 
@@ -68,7 +71,7 @@ struct SignupSymptomsScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 1 of 5")
+                    Eyebrow("Step 1 of 4")
 
                     Spacer().frame(height: 12)
 
@@ -135,7 +138,7 @@ struct SignupDietScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 2 of 5")
+                    Eyebrow("Step 2 of 4")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -201,7 +204,7 @@ struct SignupCookingStyleScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 3 of 5")
+                    Eyebrow("Step 3 of 4")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -255,10 +258,7 @@ struct SignupCookingStyleScreen: View {
                             .frame(minHeight: 100)
                             .focused($notesFocused)
                     }
-                    .background(Color.lPaper)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.lRule, lineWidth: 1))
+                    .surface(radius: 14)
 
                     Spacer().frame(height: 40)
                 }
@@ -290,7 +290,7 @@ struct SignupNotesScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 4 of 5")
+                    Eyebrow("Step 4 of 4")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -311,9 +311,7 @@ struct SignupNotesScreen: View {
                         .font(LFont.body(15))
                         .foregroundColor(.lInk)
                         .padding(18)
-                        .background(Color.lPaper)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
+                        .surface(radius: 14)
 
                     Spacer().frame(height: 40)
                 }
