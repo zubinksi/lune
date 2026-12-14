@@ -86,8 +86,7 @@ struct RaisedBackground<S: InsettableShape>: View {
                 .fill(LinearGradient(colors: [.lRaisedTop, .lRaisedBottom], startPoint: .top, endPoint: .bottom)
                     .shadow(.inner(color: .lHighlight, radius: 0, x: 0, y: 1)))
                 .overlay(shape.strokeBorder(Color.lRaisedEdge, lineWidth: 1))
-                .shadow(color: .black.opacity(0.07), radius: 0, x: 0, y: 1)
-                .shadow(color: .black.opacity(0.08), radius: 2, x: 0, y: 1)
+                .shadow(color: .lRaisedShadow, radius: 0, x: 0, y: 1)
         case .plum:
             shape
                 .fill(LinearGradient(colors: [.lPlumTop, .lPlumBottom], startPoint: .top, endPoint: .bottom)

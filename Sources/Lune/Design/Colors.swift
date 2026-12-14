@@ -22,8 +22,11 @@ extension Color {
     // MARK: Depth — the two-line edge and raised controls (see Atoms.swift)
     /// The light inner hairline of a surface's two-line edge.
     static let lHighlight   = Color(lightRGBA: (255, 255, 255, 0.6), darkRGBA: (255, 255, 255, 0.05))
-    static let lRaisedTop    = Color(light: "FBF7F0", dark: "2D2831")
-    static let lRaisedBottom = Color(light: "EFE8DC", dark: "231F26")
+    // Light mode is kept as quiet as dark mode reads: a near-flat fill, a hairline edge,
+    // and only a 1 pt shadow line. Dark-mode shadows don't show, so light gets almost none.
+    static let lRaisedTop    = Color(light: "FBF8F2", dark: "2D2831")
+    static let lRaisedBottom = Color(light: "F4EFE6", dark: "231F26")
+    static let lRaisedShadow = Color(lightRGBA: (35, 31, 27, 0.05), darkRGBA: (0, 0, 0, 0.0))
     static let lRaisedEdge   = Color(lightRGBA: (35, 31, 27, 0.12), darkRGBA: (242, 236, 228, 0.12))
 
     // MARK: Tint — interactive elements only
