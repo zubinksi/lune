@@ -3,7 +3,7 @@ import SwiftUI
 struct SettingsScreen: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("appearance") private var appearance: Appearance = .system
+    @AppStorage("appearance") private var appearance: Appearance = .light
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -30,7 +30,7 @@ struct SettingsScreen: View {
                     // MARK: Appearance
                     sectionLabel("Appearance")
                     Spacer().frame(height: 6)
-                    BodyText(text: "System follows your phone's light and dark setting.", size: 13)
+                    BodyText(text: "Ona is light unless you choose otherwise. System follows your phone's setting.", size: 13)
                     Spacer().frame(height: 16)
                     appearancePicker
 

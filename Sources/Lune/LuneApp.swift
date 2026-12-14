@@ -14,7 +14,7 @@ struct LuneApp: App {
 
 struct RootView: View {
     @EnvironmentObject var appState: AppState
-    @AppStorage("appearance") private var appearance: Appearance = .system
+    @AppStorage("appearance") private var appearance: Appearance = .light
 
     var body: some View {
         Group {
