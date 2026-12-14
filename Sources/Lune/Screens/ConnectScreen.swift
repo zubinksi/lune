@@ -10,7 +10,7 @@ struct ConnectScreen: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
 
             MoonView(
                 phase: 0.62,

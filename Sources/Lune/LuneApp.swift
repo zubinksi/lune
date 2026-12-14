@@ -26,6 +26,6 @@ struct RootView: View {
             case .home:            HomeScreen()
             }
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
     }
 }

@@ -83,7 +83,7 @@ struct WhySheet: View {
             .padding(.top, 24)
             .padding(.bottom, 32)
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color.lCream)

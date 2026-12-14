@@ -371,7 +371,7 @@ struct GeneratedIdeasView: View {
             }
             bottomBar
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
         .task {
             if recipes.isEmpty && !loading { await generate() }
         }

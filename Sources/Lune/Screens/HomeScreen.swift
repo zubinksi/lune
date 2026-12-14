@@ -51,9 +51,9 @@ struct HomeScreen: View {
             if titleCollapsed { compactBar.transition(.opacity) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            tabBar.background(Color.lCream.ignoresSafeArea(edges: .bottom))
+            tabBar.background(PaperBackground().ignoresSafeArea(edges: .bottom))
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
         .onAppear {
             refreshIfNeeded()
             if appState.dailyLog.mood == nil { moodOpen = true }
@@ -119,7 +119,7 @@ struct HomeScreen: View {
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 18)
-        .background(Color.phaseBand(named: phase.name).ignoresSafeArea(edges: .top))
+        .background(PaperBackground(phase: phase.name).ignoresSafeArea(edges: .top))
     }
 
     private var moodChip: some View {
@@ -392,7 +392,7 @@ struct TellOnaSheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer().frame(height: 80)
@@ -592,7 +592,7 @@ struct SavedRecipeSheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -742,7 +742,7 @@ struct SavedRecipesLibrarySheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

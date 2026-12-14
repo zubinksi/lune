@@ -6,7 +6,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea(.all)
+            PaperBackground().ignoresSafeArea(.all)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

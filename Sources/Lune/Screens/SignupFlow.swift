@@ -113,7 +113,7 @@ struct SignupSymptomsScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
     }
 
     private func toggleSymptom(_ s: String) {
@@ -178,7 +178,7 @@ struct SignupDietScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
     }
 
     private func toggleDiet(_ d: String) {
@@ -276,7 +276,7 @@ struct SignupCookingStyleScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
     }
 }
 
@@ -330,7 +330,7 @@ struct SignupNotesScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
     }
 }
 

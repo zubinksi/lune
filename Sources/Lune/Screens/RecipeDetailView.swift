@@ -32,7 +32,7 @@ struct RecipeDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
