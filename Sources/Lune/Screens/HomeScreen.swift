@@ -468,7 +468,7 @@ struct CycleGauge: View {
     private var segments: [Segment] {
         [Segment(label: "Period", phase: "Menstrual", days: 5),
          Segment(label: "Follicular", phase: "Follicular", days: 8),
-         Segment(label: "Ovulatory", phase: "Ovulatory", days: 3),
+         Segment(label: "Ovul", phase: "Ovulatory", days: 3),
          Segment(label: "Luteal", phase: "Luteal", days: max(1, length - 16))]
     }
 
@@ -482,28 +482,17 @@ struct CycleGauge: View {
                 }
             }
             if showLabels {
-                // Labels are placed by where their phase falls, not boxed to its width: the
-                // ovulatory window is three days wide, too narrow for its name, so that label
-                // is centred over its days and runs a little past them on both sides. Luteal
-                // sits at the trailing edge to leave it room.
                 GeometryReader { g in
-                    let pitch = (g.size.width + 2) / CGFloat(max(1, length))   // ticks have 2 pt gaps
-                    ZStack(alignment: .topLeading) {
-                        ForEach(Array(segments.enumerated()), id: \.element.id) { i, seg in
-                            let start = CGFloat(segments.prefix(i).reduce(0) { $0 + $1.days })
-                            let isLast = i == segments.count - 1
-                            let centred = seg.phase == "Ovulatory"
+                    HStack(spacing: 0) {
+                        ForEach(segments) { seg in
+                            let current = !decorative && cyclePhase(day: day, length: length).name == seg.phase
                             Text(seg.label.uppercased())
                                 .font(LFont.mono(9))
                                 .tracking(0.6)
-                                .foregroundColor(isCurrent(seg) ? Color.phase(named: seg.phase) : .lInk3)
+                                .foregroundColor(current ? Color.phase(named: seg.phase) : .lInk3)
                                 .lineLimit(1)
-                                .fixedSize()
-                                .frame(maxWidth: isLast ? .infinity : nil, alignment: .trailing)
-                                .alignmentGuide(.leading) { d in centred ? d.width / 2 : 0 }
-                                .offset(x: isLast ? 0
-                                        : centred ? pitch * (start + CGFloat(seg.days) / 2) - 1
-                                        : pitch * start)
+                                .frame(width: g.size.width * CGFloat(seg.days) / CGFloat(max(1, length)),
+                                       alignment: .leading)
                         }
                     }
                 }
@@ -513,10 +502,6 @@ struct CycleGauge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(decorative ? "" : "Day \(day) of a \(length)-day cycle")
         .accessibilityHidden(decorative)
-    }
-
-    private func isCurrent(_ seg: Segment) -> Bool {
-        !decorative && cyclePhase(day: day, length: length).name == seg.phase
     }
 
     private func color(for d: Int) -> Color {
