@@ -198,7 +198,7 @@ struct HomeScreen: View {
 
     // The daily check-in, as a sentence: "Feeling steady". The mood word has a dotted
     // underline as its tap cue (the phase link above already uses a chevron). Tapping it
-    // slides the other moods out to its right, lighter, on the same line, so nothing moves.
+    // slides the other moods out to its right in secondary text, on the same line, so nothing moves.
     private var feelingRow: some View {
         HStack(spacing: 0) {
             Text("Feeling")
@@ -239,7 +239,7 @@ struct HomeScreen: View {
                         } label: {
                             Text(m.lowercased())
                                 .font(LFont.body(14))
-                                .foregroundColor(.lInk.opacity(0.5))
+                                .foregroundColor(.lInk3)   // secondary text: passes 4.5:1, unlike faded ink
                                 .frame(minHeight: 44)
                                 .padding(.horizontal, 7)
                                 .contentShape(Rectangle())
