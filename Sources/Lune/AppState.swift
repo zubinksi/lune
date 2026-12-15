@@ -225,6 +225,7 @@ class AppState: ObservableObject {
         - Dietary preferences (must respect): \(dietText)
         - Cooking style & flavour profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Meal: \(request.meal.rawValue.lowercased()), \(request.servings) serving\(request.servings == 1 ? "" : "s")
+        - Go easy on: \(guide.goEasy)
         """
         if !request.include.isEmpty {
             context += "\n- She wants to include: \(request.include.joined(separator: ", "))"

@@ -4,8 +4,8 @@ import SwiftUI
 // The phase guide. A header, a step lighter than the page, with the day, the phase and a cycle gauge;
 // the mood check-in; a headline focus chosen by mood; three focus foods as tiles on the phase's
 // band paper; then today's breakfast, lunch and dinner built around them, made ahead so they're
-// there on open; below, a card of the phase's other benefits as food pills. Tapping a tile or pill picks it; "Make something with N" opens the generator with the
-// picks. No tab bar: profile sits top right, saved recipes beside the main button.
+// there on open. Tapping a tile picks it; "Make something else" (or "with N") opens the
+// generator, where the phase's benefits live as food pills, with the picks. No tab bar: profile sits top right, saved recipes beside the main button.
 struct HomeScreen: View {
     @EnvironmentObject var appState: AppState
 
@@ -34,27 +34,6 @@ struct HomeScreen: View {
     /// Today's breakfast, lunch and dinner for the current focus, once made.
     private var meals: [Recipe]? { appState.todayMeals[appState.todayMealsKey] }
 
-    private struct BenefitRow: Identifiable {
-        let focus: NutritionFocus
-        let foods: [GuideFood]
-        var id: FocusKind { focus.kind }
-    }
-
-    /// The other benefits, each with up to four foods not already shown above it.
-    private var rows: [BenefitRow] {
-        var seen = Set(heroFoods.map(\.name))
-        var out: [BenefitRow] = []
-        for row in guide.rows(excluding: headline) {
-            let all = row.foods(for: diet, limit: 8)
-            var fresh = all.filter { !seen.contains($0.name) }
-            if fresh.isEmpty { fresh = all }
-            let shown = Array(fresh.prefix(4))
-            shown.forEach { seen.insert($0.name) }
-            out.append(BenefitRow(focus: row, foods: shown))
-        }
-        return out
-    }
-
     private func refreshIfNeeded() {
         guard appState.profile.healthKitConnected else { return }
         Task { await appState.loadCycleData() }
@@ -74,7 +53,6 @@ struct HomeScreen: View {
                 header
                 headlineSection.padding(.top, 24)
                 mealsSection.padding(.top, 24)
-                rowsSection.padding(.top, 24)
             }
             .padding(.bottom, 16)
         }
@@ -459,75 +437,6 @@ struct HomeScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-    }
-
-    // MARK: - Benefit rows
-    private var rowsSection: some View {
-        let rows = self.rows
-        return VStack(alignment: .leading, spacing: 0) {
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(row.focus.rowTitle)
-                                .font(LFont.body(14.5, weight: .medium))
-                                .foregroundColor(.lInk)
-                            Text(row.focus.nutrient.uppercased())
-                                .font(LFont.mono(10))
-                                .tracking(0.8)
-                                .foregroundColor(.lInk3)
-                                .lineLimit(1)
-                        }
-                        oneLineChips(row.foods)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    if i < rows.count - 1 { EdgeRule() }
-                }
-            }
-            .surface(radius: 18)
-
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("GO EASY")
-                    .font(LFont.mono(10))
-                    .tracking(1.2)
-                    .foregroundColor(.lInk3)
-                Text(guide.goEasy)
-                    .font(LFont.body(13))
-                    .foregroundColor(.lInk2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, 12)
-            .padding(.horizontal, 4)
-            .accessibilityElement(children: .combine)
-        }
-        .padding(.horizontal, 24)
-        .animation(.easeInOut(duration: 0.2), value: headline.kind)
-    }
-
-    /// Pills never wrap: show as many whole pills as fit on one line.
-    private func oneLineChips(_ foods: [GuideFood]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            chipRow(foods, count: 4)
-            chipRow(foods, count: 3)
-            chipRow(foods, count: 2)
-            chipRow(foods, count: 1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func chipRow(_ foods: [GuideFood], count: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach(foods.prefix(count), id: \.self) { food in
-                ChipButton(label: food.name.lowercased(), selected: isPicked(food.name), compact: true) {
-                    togglePick(food.name)
-                }
-                .accessibilityHint(isPicked(food.name) ? "Remove from your recipe" : "Add to your recipe")
-            }
-        }
     }
 
     // MARK: - Bottom bar: the main action, and saved recipes beside it
