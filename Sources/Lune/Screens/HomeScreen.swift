@@ -363,7 +363,7 @@ struct HomeScreen: View {
         let (meal, time) = mealParts(recipe)
         let saved = isSaved(recipe)
         return HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 10) {
                     Text(meal.uppercased())
                         .foregroundColor(.lInk2)
@@ -373,7 +373,7 @@ struct HomeScreen: View {
                 .font(LFont.mono(11))
                 .tracking(0.6)
                 Text(recipe.name)
-                    .font(LFont.displayRegular(20))
+                    .font(LFont.displayRegular(17))
                     .foregroundColor(.lInk)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -393,7 +393,7 @@ struct HomeScreen: View {
             .sensoryFeedback(.success, trigger: saved)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 9)
         .contentShape(Rectangle())
         .onTapGesture { openRecipe = recipe }
         .accessibilityElement(children: .contain)
