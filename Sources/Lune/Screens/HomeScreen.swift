@@ -11,6 +11,7 @@ struct HomeScreen: View {
 
     @State private var showSettings = false
     @State private var showSavedRecipes = false
+    @State private var showGrocery = false
     @State private var showWhy = false
     @State private var openRecipe: Recipe? = nil
     @Environment(\.scenePhase) private var scenePhase
@@ -89,6 +90,9 @@ struct HomeScreen: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsScreen().environmentObject(appState)
+        }
+        .sheet(isPresented: $showGrocery) {
+            GroceryListSheet().environmentObject(appState)
         }
         .sheet(isPresented: $showWhy) {
             WhySheet().environmentObject(appState)
@@ -449,6 +453,9 @@ struct HomeScreen: View {
                 Text(picks.isEmpty ? "Make something else" : "Make something with \(picks.count)")
                     .font(LFont.body(15, weight: .medium))
                     .foregroundColor(.lOnPlum)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .raisedPlum(Capsule())
                     .contentTransition(.numericText())
@@ -477,6 +484,16 @@ struct HomeScreen: View {
             }
             .buttonStyle(ScaleButtonStyle())
             .accessibilityLabel(saved == 0 ? "Saved recipes" : "Saved recipes, \(saved)")
+
+            Button { showGrocery = true } label: {
+                Image(systemName: "cart")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundColor(.lInk)
+                    .frame(width: 54, height: 54)
+                    .raised(Circle())
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .accessibilityLabel("Grocery list")
         }
         .padding(.horizontal, 24)
         .padding(.top, 16)
