@@ -212,11 +212,13 @@ struct HomeScreen: View {
                 Text(mood.lowercased())
                     .font(LFont.body(14, weight: .medium))
                     .foregroundColor(.lInk)
-                    .padding(.bottom, 3)
+                    // The rule hangs below the word without padding it, so the word stays
+                    // centred on the same line as "Feeling".
                     .overlay(alignment: .bottom) {
                         DottedRule()
                             .stroke(Color.lInk3, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 3]))
                             .frame(height: 1.5)
+                            .offset(y: 4)
                             .opacity(moodOpen ? 0 : 1)
                     }
                     .frame(minHeight: 44)
