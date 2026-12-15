@@ -57,6 +57,8 @@ struct HomeScreen: View {
             }
             .padding(.bottom, 16)
         }
+        // Today fits on one screen: it stays put, and only scrolls where it doesn't fit (small phones, large text).
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .coordinateSpace(name: "todayScroll")
         .onPreferenceChange(TitleOffsetKey.self) { y in
             let collapsed = y < -30
@@ -68,6 +70,12 @@ struct HomeScreen: View {
             if titleCollapsed { compactBar.transition(.opacity) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .background(alignment: .top) {
+            // The header's lifted paper carries on up behind the status bar.
+            PaperBackground().overlay(Color.lHeaderLift)
+                .frame(height: 0)
+                .ignoresSafeArea(edges: .top)
+        }
         .background(PaperBackground().ignoresSafeArea())
         .onAppear {
             refreshIfNeeded()
