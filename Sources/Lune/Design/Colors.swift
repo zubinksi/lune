@@ -1,12 +1,12 @@
 import SwiftUI
 import UIKit
 
-// Ona colour system
+// Ona color system
 // Three jobs, three sets:
 //   • Neutrals carry the page (background, card, text).
 //   • One tint (plum) marks everything you can tap.
-//   • Phase colours only say where you are in your cycle.
-// Every token has a dark-mode twin; all text colours pass 4.5:1 on background and card.
+//   • Phase colors only say where you are in your cycle.
+// Every token has a dark-mode twin; all text colors pass 4.5:1 on background and card.
 
 extension Color {
     // MARK: Neutrals
@@ -29,7 +29,7 @@ extension Color {
     static let lRaisedShadow = Color(lightRGBA: (35, 31, 27, 0.05), darkRGBA: (0, 0, 0, 0.0))
     static let lRaisedEdge   = Color(lightRGBA: (35, 31, 27, 0.12), darkRGBA: (242, 236, 228, 0.12))
     /// Laid over the page paper to make the Today header one step lighter than the page:
-    /// it reads as its own band without a colour, leaving phase colour to the gauge and moon.
+    /// it reads as its own band without a color, leaving phase color to the gauge and moon.
     static let lHeaderLift   = Color(lightRGBA: (255, 255, 255, 0.5), darkRGBA: (255, 255, 255, 0.06))
 
     // MARK: Tint — interactive elements only
@@ -53,7 +53,7 @@ extension Color {
     static let lRed            = Color(light: "9A4A3E", dark: "E58A7E")   // errors
 
     // MARK: Phase identity
-    /// The phase's own colour: moon, progress bar, widgets. Never for buttons.
+    /// The phase's own color: moon, progress bar, widgets. Never for buttons.
     static func phase(named name: String) -> Color {
         switch name {
         case "Menstrual":  return Color(light: "A3443A", dark: "E58A7E")
@@ -63,7 +63,7 @@ extension Color {
         }
     }
 
-    /// A quiet wash of the phase colour: the Today food tiles and the generator's context chips.
+    /// A quiet wash of the phase color: the Today food tiles and the generator's context chips.
     static func phaseBand(named name: String) -> Color {
         switch name {
         case "Menstrual":  return Color(light: "EBDBD3", dark: "342428")

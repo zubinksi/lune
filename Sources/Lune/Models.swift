@@ -76,7 +76,7 @@ func cyclePhase(day: Int, length: Int = 28) -> CyclePhaseInfo {
 let phaseExplainer: [String: String] = [
     "Menstrual": "Your body is shedding and resetting — a time for warmth and replenishment.",
     "Follicular": "Estrogen is rising and so is your energy — a good time to build and experiment.",
-    "Ovulatory": "Peak energy and warmth — cooling, fibre-rich foods help you stay balanced.",
+    "Ovulatory": "Peak energy and warmth — cooling, fiber-rich foods help you stay balanced.",
     "Luteal": "Progesterone is climbing — magnesium-rich foods and warming spices help you ride the wave.",
 ]
 
@@ -140,7 +140,7 @@ let phaseDetails: [String: PhaseDetail] = [
             "Increased libido",
             "Slightly elevated body temperature",
         ],
-        nutritionFocus: "Cooling, fibre-rich foods help your body process the peak in estrogen and offset the natural rise in body heat. Berries, cucumber, flax seeds, and quinoa are all well-suited here. Keep meals light and fresh rather than heavy or rich."
+        nutritionFocus: "Cooling, fiber-rich foods help your body process the peak in estrogen and offset the natural rise in body heat. Berries, cucumber, flax seeds, and quinoa are all well-suited here. Keep meals light and fresh rather than heavy or rich."
     ),
     "Luteal": PhaseDetail(
         days: "Days 17–28",

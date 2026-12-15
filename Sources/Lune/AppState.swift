@@ -223,7 +223,7 @@ class AppState: ObservableObject {
         - How she feels: \(mood)
         - Symptoms to address: \(symptoms)
         - Dietary preferences (must respect): \(dietText)
-        - Cooking style & flavour profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
+        - Cooking style & flavor profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Meal: \(request.meal.rawValue.lowercased()), \(request.servings) serving\(request.servings == 1 ? "" : "s")
         - Go easy on: \(guide.goEasy)
         """
@@ -334,7 +334,7 @@ class AppState: ObservableObject {
         - How she feels: \(dailyLog.mood ?? "steady")
         - Symptoms to address: \(symptoms)
         - Dietary preferences (must respect): \(dietText)
-        - Cooking style & flavour profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
+        - Cooking style & flavor profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Go easy on: \(guide.goEasy)
         """
         if !avoidNames.isEmpty {

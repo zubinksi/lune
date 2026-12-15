@@ -287,9 +287,9 @@ private struct FruitIcon: View {
 /// title, else the first one in its ingredient list. Nil when none match.
 enum RecipeHeroFood {
     /// Food asset name → words that mean it in a recipe (matched as whole words, any case).
-    /// Longer names come first so "greek yoghurt" wins over "yoghurt".
+    /// Longer names come first so "greek yogurt" wins over "yogurt".
     private static let foods: [(name: String, words: [String])] = [
-        ("Greek yoghurt", ["greek yoghurt", "greek yogurt"]),
+        ("Greek yogurt", ["greek yogurt", "greek yoghurt"]),
         ("Sweet potato", ["sweet potato", "sweet potatoes"]),
         ("Brown rice", ["brown rice"]),
         ("Bone broth", ["bone broth"]),
@@ -305,10 +305,10 @@ enum RecipeHeroFood {
         ("Lentils", ["lentil", "lentils", "dal", "dahl"]), ("Chickpeas", ["chickpea", "chickpeas", "hummus"]),
         ("Quinoa", ["quinoa"]), ("Oats", ["oat", "oats", "oatmeal", "porridge"]),
         ("Sourdough", ["sourdough"]), ("Corn", ["corn", "sweetcorn"]),
-        ("Spinach", ["spinach"]), ("Rocket", ["rocket", "arugula"]), ("Broccoli", ["broccoli", "broccolini"]),
+        ("Spinach", ["spinach"]), ("Arugula", ["arugula", "rocket"]), ("Broccoli", ["broccoli", "broccolini"]),
         ("Fennel", ["fennel"]), ("Celery", ["celery"]), ("Cucumber", ["cucumber", "cucumbers"]),
         ("Beetroot", ["beetroot", "beet", "beets"]), ("Avocado", ["avocado", "avocados"]),
-        ("Kimchi", ["kimchi"]), ("Kefir", ["kefir"]), ("Yoghurt", ["yoghurt", "yogurt"]),
+        ("Kimchi", ["kimchi"]), ("Kefir", ["kefir"]), ("Yogurt", ["yogurt", "yoghurt"]),
         ("Berries", ["berries", "blueberries", "raspberries", "strawberries", "blackberries"]),
         ("Citrus", ["citrus", "orange", "lemon", "lime", "grapefruit"]),
         ("Banana", ["banana", "bananas"]), ("Kiwi", ["kiwi", "kiwis"]), ("Figs", ["fig", "figs"]),

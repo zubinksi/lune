@@ -1,17 +1,17 @@
 {
   "images": [
     {
-      "filename": "food-greek-yoghurt.png",
+      "filename": "food-greek-yogurt.png",
       "idiom": "universal",
       "scale": "1x"
     },
     {
-      "filename": "food-greek-yoghurt@2x.png",
+      "filename": "food-greek-yogurt@2x.png",
       "idiom": "universal",
       "scale": "2x"
     },
     {
-      "filename": "food-greek-yoghurt@3x.png",
+      "filename": "food-greek-yogurt@3x.png",
       "idiom": "universal",
       "scale": "3x"
     }

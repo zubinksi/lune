@@ -32,13 +32,13 @@ struct RecipeGeneratorSheet: View {
         var id: FocusKind { focus.kind }
     }
 
-    /// Today's focus first, then the phase's other benefits, each with up to five foods
+    /// Today's focus first, then two of the phase's other benefits, each with up to five foods
     /// not already shown in an earlier row.
     private var rows: [BenefitRow] {
         let headline = guide.headline(forMood: appState.dailyLog.mood)
         var seen = Set<String>()
         var out: [BenefitRow] = []
-        for row in [headline] + guide.rows(excluding: headline) {
+        for row in [headline] + guide.rows(excluding: headline, limit: 2) {
             let all = row.foods(for: diet, limit: 8)
             var fresh = all.filter { !seen.contains($0.name) }
             if fresh.isEmpty { fresh = all }
@@ -225,19 +225,6 @@ struct RecipeGeneratorSheet: View {
                 }
                 .padding(.top, 10)
             }
-
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("GO EASY")
-                    .font(LFont.mono(10))
-                    .tracking(1.2)
-                    .foregroundColor(.lInk3)
-                Text(guide.goEasy)
-                    .font(LFont.body(13))
-                    .foregroundColor(.lInk2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, 10)
-            .accessibilityElement(children: .combine)
         }
         .sensoryFeedback(.selection, trigger: include)
     }

@@ -57,7 +57,7 @@ struct SettingsScreen: View {
                     // MARK: Cooking style
                     sectionLabel("Your palate")
                     Spacer().frame(height: 6)
-                    BodyText(text: "Shapes the flavour and style of every recipe Ona suggests.", size: 13)
+                    BodyText(text: "Shapes the flavor and style of every recipe Ona suggests.", size: 13)
                     Spacer().frame(height: 16)
 
                     FlowLayout(spacing: 8) {

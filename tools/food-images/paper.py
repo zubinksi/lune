@@ -4,7 +4,7 @@
     python3 tools/food-images/paper.py tools/food-images/sheet.png Lune/Assets.xcassets/Paper
 
 Only the grain is taken: the sheet's own paper is yellow (about #F6E0C1), so the
-grain is laid over Ona's colour tokens instead. Each surface gets a seamless
+grain is laid over Ona's color tokens instead. Each surface gets a seamless
 225 x 170 pt tile (stored @2x) with a light and a dark variant.
 Keep the hex values in step with Sources/Lune/Design/Colors.swift.
 """

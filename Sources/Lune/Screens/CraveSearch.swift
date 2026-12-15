@@ -258,7 +258,7 @@ struct CraveSearchSection: View {
         - How she feels today: \(mood)
         - Symptoms she wants to address: \(symptoms)
         - Dietary preferences: \(diet)
-        - Cooking style & flavour profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
+        - Cooking style & flavor profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Her message: \(q)
 
         First decide: is this a question about food, nutrition, or her cycle? Or is it a request for recipe ideas?

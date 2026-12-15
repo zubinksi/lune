@@ -22,9 +22,9 @@ from scipy import ndimage as ndi
 NAMES = [
     "Almonds", "Avocado", "Banana", "Beetroot", "Berries", "Bone broth", "Broccoli", "Brown rice", "Celery", "Chia seeds",
     "Chicken", "Chickpeas", "Citrus", "Corn", "Cucumber", "Dark chocolate", "Dates", "Edamame", "Eggs", "Fennel",
-    "Figs", "Flax seeds", "Ginger", "Greek yoghurt", "Kefir", "Kimchi", "Kiwi", "Leafy greens", "Lentils", "Oats",
-    "Peppermint tea", "Pumpkin seeds", "Quinoa", "Rocket", "Salmon", "Sourdough", "Spinach", "Sunflower seeds", "Sweet potato", "Tofu",
-    "Turkey", "Turmeric", "Walnuts", "Yoghurt",
+    "Figs", "Flax seeds", "Ginger", "Greek yogurt", "Kefir", "Kimchi", "Kiwi", "Leafy greens", "Lentils", "Oats",
+    "Peppermint tea", "Pumpkin seeds", "Quinoa", "Arugula", "Salmon", "Sourdough", "Spinach", "Sunflower seeds", "Sweet potato", "Tofu",
+    "Turkey", "Turmeric", "Walnuts", "Yogurt",
 ]
 # Art bands (y) per row and column edges (x) for the 1666 x 944 sheet; labels sit below each band.
 BANDS = [(0, 160), (200, 328), (368, 512), (552, 682), (735, 866)]

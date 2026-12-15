@@ -1,17 +1,17 @@
 {
   "images": [
     {
-      "filename": "food-rocket.png",
+      "filename": "food-arugula.png",
       "idiom": "universal",
       "scale": "1x"
     },
     {
-      "filename": "food-rocket@2x.png",
+      "filename": "food-arugula@2x.png",
       "idiom": "universal",
       "scale": "2x"
     },
     {
-      "filename": "food-rocket@3x.png",
+      "filename": "food-arugula@3x.png",
       "idiom": "universal",
       "scale": "3x"
     }

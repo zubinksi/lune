@@ -532,8 +532,8 @@ private struct TitleOffsetKey: PreferenceKey {
 }
 
 // MARK: - Cycle gauge
-/// One tick per day of the cycle. Today is in its phase colour, past days are a tint of
-/// theirs, the days ahead are grey. Phase names sit underneath in mono, each as wide as its phase.
+/// One tick per day of the cycle. Today is in its phase color, past days are a tint of
+/// theirs, the days ahead are gray. Phase names sit underneath in mono, each as wide as its phase.
 /// `decorative` lights every day, for the welcome screen.
 /// A straight line along the bottom of its frame, stroked with dashes for a dotted rule.
 private struct DottedRule: Shape {
@@ -566,7 +566,7 @@ struct CycleGauge: View {
     }
 
     // Days are 2 pt apart; each phase starts after a wider 6 pt gap, so the change from
-    // one phase to the next reads even where two phase colours are close.
+    // one phase to the next reads even where two phase colors are close.
     private let dayGap: CGFloat = 2
     private let phaseGap: CGFloat = 6
 

@@ -217,7 +217,7 @@ struct SignupCookingStyleScreen: View {
 
                     Spacer().frame(height: 12)
 
-                    BodyText(text: "Pick what resonates. These shape the flavour and style of every recipe Ona suggests.")
+                    BodyText(text: "Pick what resonates. These shape the flavor and style of every recipe Ona suggests.")
 
                     Spacer().frame(height: 28)
 

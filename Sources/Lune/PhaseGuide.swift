@@ -26,7 +26,7 @@ struct NutritionFocus {
     let headline: String        // "A de-bloat day"
     let why: String             // one sentence
     let rowTitle: String        // "Bloating"
-    let nutrient: String        // "potassium, fibre"
+    let nutrient: String        // "potassium, fiber"
     let foods: [GuideFood]      // in priority order; more than 3 so diet filters still leave 3
 }
 
@@ -124,11 +124,11 @@ let phaseGuides: [String: PhaseGuide] = [
         .lead: NutritionFocus(kind: .lead, headline: "A fresh-start day",
             why: "Light protein and fermented foods support rising estrogen.",
             rowTitle: "Energy & gut", nutrient: "protein, probiotics",
-            foods: [food("Eggs", "bowl", .egg), food("Kimchi", "leaf"), food("Greek yoghurt", "cup", .dairy),
+            foods: [food("Eggs", "bowl", .egg), food("Kimchi", "leaf"), food("Greek yogurt", "cup", .dairy),
                     food("Broccoli", "leaf"), food("Flax seeds", "seed"), food("Tofu", "bowl")]),
         .debloat: NutritionFocus(kind: .debloat, headline: headlineDebloat,
             why: "Probiotics and water-rich veg keep things moving.",
-            rowTitle: "Bloating", nutrient: "probiotics, fibre",
+            rowTitle: "Bloating", nutrient: "probiotics, fiber",
             foods: [food("Cucumber", "leaf"), food("Kefir", "cup", .dairy), food("Ginger", "leaf"),
                     food("Fennel", "leaf"), food("Kiwi", "fruit")]),
         .energy: NutritionFocus(kind: .energy, headline: headlineEnergy,
@@ -142,18 +142,18 @@ let phaseGuides: [String: PhaseGuide] = [
             foods: [food("Salmon", "salmon", .fish), food("Leafy greens", "leaf"), food("Avocado", "fruit"),
                     food("Sunflower seeds", "seed"), food("Lentils", "bowl", .highFODMAP)]),
         .cravings: NutritionFocus(kind: .cravings, headline: "A steady day",
-            why: "Fibre and fruit keep energy and cravings even.",
-            rowTitle: "Cravings", nutrient: "fibre, slow carbs",
+            why: "Fiber and fruit keep energy and cravings even.",
+            rowTitle: "Cravings", nutrient: "fiber, slow carbs",
             foods: [food("Berries", "fruit"), food("Oats", "bowl", .gluten), food("Citrus", "fruit"),
                     food("Sourdough", "bowl", .gluten), food("Brown rice", "bowl")]),
     ], goEasy: "heavy fried food and refined sugar"),
 
     "Ovulatory": PhaseGuide(focuses: [
-        .lead: NutritionFocus(kind: .lead, headline: "A fibre day",
-            why: "Fibre and antioxidants help clear the estrogen peak.",
-            rowTitle: "Fibre & antioxidants", nutrient: "fibre, antioxidants",
+        .lead: NutritionFocus(kind: .lead, headline: "A fiber day",
+            why: "Fiber and antioxidants help clear the estrogen peak.",
+            rowTitle: "Fiber & antioxidants", nutrient: "fiber, antioxidants",
             foods: [food("Berries", "fruit"), food("Flax seeds", "seed"), food("Quinoa", "bowl"),
-                    food("Rocket", "leaf"), food("Chickpeas", "bowl", .highFODMAP)]),
+                    food("Arugula", "leaf"), food("Chickpeas", "bowl", .highFODMAP)]),
         .debloat: NutritionFocus(kind: .debloat, headline: headlineDebloat,
             why: "Cooling, water-rich foods ease peak-cycle puffiness.",
             rowTitle: "Bloating", nutrient: "potassium, water",
@@ -171,7 +171,7 @@ let phaseGuides: [String: PhaseGuide] = [
                     food("Avocado", "fruit"), food("Leafy greens", "leaf")]),
         .cravings: NutritionFocus(kind: .cravings, headline: "A steady day",
             why: "Fruit and whole grains satisfy without the crash.",
-            rowTitle: "Cravings", nutrient: "fibre, natural sugars",
+            rowTitle: "Cravings", nutrient: "fiber, natural sugars",
             foods: [food("Berries", "fruit"), food("Figs", "fruit"), food("Quinoa", "bowl"),
                     food("Corn", "bowl")]),
     ], goEasy: "heavy, rich meals and alcohol"),
@@ -184,7 +184,7 @@ let phaseGuides: [String: PhaseGuide] = [
                     food("Almonds", "seed", .nut), food("Avocado", "fruit")]),
         .debloat: NutritionFocus(kind: .debloat, headline: headlineDebloat,
             why: "Potassium and warming spices ease water retention.",
-            rowTitle: "Bloating", nutrient: "potassium, fibre",
+            rowTitle: "Bloating", nutrient: "potassium, fiber",
             foods: [food("Fennel", "leaf"), food("Ginger", "leaf"), food("Cucumber", "leaf"),
                     food("Banana", "fruit"), food("Celery", "leaf")]),
         .energy: NutritionFocus(kind: .energy, headline: headlineEnergy,
@@ -196,7 +196,7 @@ let phaseGuides: [String: PhaseGuide] = [
             why: "B6 and calcium soften mood swings and PMS.",
             rowTitle: "Low mood", nutrient: "B6, calcium",
             foods: [food("Salmon", "salmon", .fish), food("Chickpeas", "bowl", .highFODMAP), food("Oats", "bowl", .gluten),
-                    food("Yoghurt", "cup", .dairy), food("Tofu", "bowl"), food("Banana", "fruit"), food("Sunflower seeds", "seed")]),
+                    food("Yogurt", "cup", .dairy), food("Tofu", "bowl"), food("Banana", "fruit"), food("Sunflower seeds", "seed")]),
         .cravings: NutritionFocus(kind: .cravings, headline: "A steady day",
             why: "Slow carbs keep blood sugar and cravings even.",
             rowTitle: "Cravings", nutrient: "slow carbs",

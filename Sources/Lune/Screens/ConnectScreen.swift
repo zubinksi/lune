@@ -35,7 +35,7 @@ struct ConnectScreen: View {
 
                 Spacer().frame(height: 24)
 
-                // The cycle as a motif: every day in its phase's colour.
+                // The cycle as a motif: every day in its phase's color.
                 CycleGauge(day: 28, length: 28, decorative: true)
 
                 Spacer().frame(height: 28)

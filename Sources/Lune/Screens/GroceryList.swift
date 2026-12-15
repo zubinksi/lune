@@ -46,7 +46,7 @@ let groceryInfo: [String: GroceryInfo] = [
     "Figs": .init(aisle: .produce, meals: [B]),
     "Flax seeds": .init(aisle: .pantry, meals: [B]),
     "Ginger": .init(aisle: .produce, meals: [L, D]),
-    "Greek yoghurt": .init(aisle: .fridge, meals: [B]),
+    "Greek yogurt": .init(aisle: .fridge, meals: [B]),
     "Kefir": .init(aisle: .fridge, meals: [B]),
     "Kimchi": .init(aisle: .fridge, meals: [L, D]),
     "Kiwi": .init(aisle: .produce, meals: [B]),
@@ -56,7 +56,7 @@ let groceryInfo: [String: GroceryInfo] = [
     "Peppermint tea": .init(aisle: .pantry, meals: [B, L, D]),
     "Pumpkin seeds": .init(aisle: .pantry, meals: [B, L]),
     "Quinoa": .init(aisle: .pantry, meals: [L, D]),
-    "Rocket": .init(aisle: .produce, meals: [L]),
+    "Arugula": .init(aisle: .produce, meals: [L]),
     "Salmon": .init(aisle: .protein, meals: [L, D]),
     "Sourdough": .init(aisle: .pantry, meals: [B, L]),
     "Spinach": .init(aisle: .produce, meals: [L, D]),
@@ -66,7 +66,7 @@ let groceryInfo: [String: GroceryInfo] = [
     "Turkey": .init(aisle: .protein, meals: [L, D]),
     "Turmeric": .init(aisle: .pantry, meals: [L, D]),
     "Walnuts": .init(aisle: .pantry, meals: [B, L]),
-    "Yoghurt": .init(aisle: .fridge, meals: [B]),
+    "Yogurt": .init(aisle: .fridge, meals: [B]),
 ]
 
 /// The short "what it helps" tag for a benefit row.
@@ -74,7 +74,7 @@ private func helpsTag(_ rowTitle: String) -> String {
     switch rowTitle {
     case "Cramps & mood", "Cramps & sleep": return "Cramps"
     case "Energy & gut", "Low energy":      return "Energy"
-    case "Fibre & antioxidants":            return "Gut"
+    case "Fiber & antioxidants":            return "Gut"
     case "Iron & warmth":                   return "Iron"
     case "Low mood":                        return "Mood"
     default:                                return rowTitle.components(separatedBy: " ").first ?? rowTitle
@@ -331,7 +331,7 @@ struct GroceryListSheet: View {
     }
 
     // MARK: Span
-    /// The days covered, coloured by phase, and the phases they cross.
+    /// The days covered, colored by phase, and the phases they cross.
     private var spanStrip: some View {
         let length = max(appState.cycleLength, 1)
         let dayNumbers = (0..<days).map { (appState.cycleDay - 1 + $0) % length + 1 }
