@@ -36,7 +36,7 @@ struct HomeScreen: View {
         var id: FocusKind { focus.kind }
     }
 
-    /// The other benefits, each with up to four foods not already shown above it.
+    /// The other benefits, each with up to three foods (one grid row) not already shown above it.
     private var rows: [BenefitRow] {
         var seen = Set(heroFoods.map(\.name))
         var out: [BenefitRow] = []
@@ -44,7 +44,7 @@ struct HomeScreen: View {
             let all = row.foods(for: diet, limit: 8)
             var fresh = all.filter { !seen.contains($0.name) }
             if fresh.isEmpty { fresh = all }
-            let shown = Array(fresh.prefix(4))
+            let shown = Array(fresh.prefix(3))
             shown.forEach { seen.insert($0.name) }
             out.append(BenefitRow(focus: row, foods: shown))
         }
@@ -68,8 +68,8 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                headlineSection.padding(.top, 22)
-                rowsSection.padding(.top, 18)
+                headlineSection.padding(.top, 24)
+                rowsSection.padding(.top, 24)
             }
             .padding(.bottom, 16)
         }
@@ -109,8 +109,9 @@ struct HomeScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
+                // Context, not the message: the headline below is the largest type on the page.
                 Text("Day \(appState.cycleDay)")
-                    .font(LFont.displayRegular(40))
+                    .font(LFont.displayRegular(28))
                     .foregroundColor(.lInk)
                     .accessibilityAddTraits(.isHeader)
                     .background(GeometryReader { g in
@@ -137,9 +138,8 @@ struct HomeScreen: View {
                     MoonIcon(phase: phase.phase, size: 18,
                              litColor: Color.phase(named: phase.name),
                              darkColor: Color.lInk.opacity(0.10))
-                    Text(phase.name.uppercased())
-                        .font(LFont.mono(11.5))
-                        .tracking(0.9)
+                    Text(phase.name)
+                        .font(LFont.body(14, weight: .medium))
                         .foregroundColor(.lInk)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
@@ -166,10 +166,10 @@ struct HomeScreen: View {
     private var headlineSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             feelingRow
-                .padding(.bottom, 6)
+                .padding(.bottom, 8)
 
             Text(headline.headline)
-                .font(LFont.display(32, italic: true))
+                .font(LFont.display(36, italic: true))
                 .foregroundColor(.lInk)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
@@ -180,14 +180,14 @@ struct HomeScreen: View {
                 .foregroundColor(.lInk2)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6)
+                .padding(.top, 8)
 
             HStack(spacing: 8) {
                 ForEach(heroFoods, id: \.self) { food in
                     foodTile(food)
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, 16)
         }
         .padding(.horizontal, 24)
         .animation(.easeInOut(duration: 0.2), value: headline.kind)
@@ -252,7 +252,7 @@ struct HomeScreen: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(height: 30)
+        .frame(height: 24)
     }
 
     // MARK: - Focus tiles
@@ -310,72 +310,85 @@ struct HomeScreen: View {
     }
 
     // MARK: - Benefit rows
+    // Each other benefit gets a label and one row of three cells on the same three columns
+    // as the tiles above. The cells are quieter than the tiles: light header paper, not the
+    // phase wash, so the phase colour marks only today's pick.
     private var rowsSection: some View {
         let rows = self.rows
         return VStack(alignment: .leading, spacing: 0) {
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                    VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(rows) { row in
+                    VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(row.focus.rowTitle)
                                 .font(LFont.body(14.5, weight: .medium))
                                 .foregroundColor(.lInk)
                             Text(row.focus.nutrient.uppercased())
-                                .font(LFont.mono(10))
-                                .tracking(0.8)
+                                .font(LFont.mono(11))
+                                .tracking(0.6)
                                 .foregroundColor(.lInk3)
                                 .lineLimit(1)
                         }
-                        oneLineChips(row.foods)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
 
-                    if i < rows.count - 1 { EdgeRule() }
+                        HStack(spacing: 8) {
+                            ForEach(0..<3, id: \.self) { i in
+                                if i < row.foods.count {
+                                    foodCell(row.foods[i])
+                                } else {
+                                    Color.clear.frame(maxWidth: .infinity, minHeight: 44)
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            .surface(radius: 18)
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("GO EASY")
-                    .font(LFont.mono(10))
-                    .tracking(1.2)
-                    .foregroundColor(.lInk3)
-                Text(guide.goEasy)
-                    .font(LFont.body(13))
-                    .foregroundColor(.lInk2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, 12)
-            .padding(.horizontal, 4)
-            .accessibilityElement(children: .combine)
+            Text("Go easy on \(guide.goEasy).")
+                .font(LFont.body(14))
+                .foregroundColor(.lInk3)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 16)
         }
         .padding(.horizontal, 24)
         .animation(.easeInOut(duration: 0.2), value: headline.kind)
     }
 
-    /// Pills never wrap: show as many whole pills as fit on one line.
-    private func oneLineChips(_ foods: [GuideFood]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            chipRow(foods, count: 4)
-            chipRow(foods, count: 3)
-            chipRow(foods, count: 2)
-            chipRow(foods, count: 1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func chipRow(_ foods: [GuideFood], count: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach(foods.prefix(count), id: \.self) { food in
-                ChipButton(label: food.name.lowercased(), selected: isPicked(food.name), compact: true) {
-                    togglePick(food.name)
+    private func foodCell(_ food: GuideFood) -> some View {
+        let on = isPicked(food.name)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return Button { togglePick(food.name) } label: {
+            Text(food.name)
+                .font(LFont.body(14))
+                .foregroundColor(on ? .lOnPlum : .lInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    if on {
+                        Color.lPlum
+                    } else {
+                        PaperBackground().overlay(Color.lHeaderLift)
+                    }
                 }
-                .accessibilityHint(isPicked(food.name) ? "Remove from your recipe" : "Add to your recipe")
-            }
+                .clipShape(shape)
+                .overlay {
+                    if on {
+                        shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 2)
+                            .overlay(shape.strokeBorder(Color.lPlumEdge, lineWidth: 1))
+                    } else {
+                        shape.strokeBorder(Color.lHighlight, lineWidth: 2)
+                            .overlay(shape.strokeBorder(Color.lRuleStrong, lineWidth: 1))
+                    }
+                }
+                .contentShape(shape)
         }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel(food.name)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint(on ? "Remove from your recipe" : "Add to your recipe")
     }
 
     // MARK: - Bottom bar: the main action, and saved recipes beside it
@@ -529,18 +542,19 @@ struct CycleGauge: View {
                         ForEach(segments) { seg in
                             let current = !decorative && cyclePhase(day: day, length: length).name == seg.phase
                             Text(seg.label.uppercased())
-                                .font(LFont.mono(9))
-                                .tracking(0.6)
+                                .font(LFont.mono(11))
+                                .tracking(0.4)
+                                .minimumScaleFactor(0.8)
                                 .foregroundColor(current ? Color.phase(named: seg.phase) : .lInk3)
                                 .lineLimit(1)
                                 .frame(width: segmentWidth(seg, tick: tick), alignment: .leading)
                         }
                     }
-                    .frame(height: 12)
+                    .frame(height: 14)
                 }
             }
         }
-        .frame(height: showLabels ? 26 : 8)
+        .frame(height: showLabels ? 28 : 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(decorative ? "" : "Day \(day) of a \(length)-day cycle")
         .accessibilityHidden(decorative)
