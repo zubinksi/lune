@@ -207,15 +207,19 @@ struct HomeScreen: View {
     // steady's); after her first tap it reads "Feeling", so the answer registers without
     // anything moving. If 14pt doesn't fit (smaller phones), the line drops to 13pt.
     private var feelingRow: some View {
+        // Room between the words so the pen loop clears its neighbors; tighter steps
+        // for the longer "How are you feeling?" and smaller phones, always on one line.
         ViewThatFits(in: .horizontal) {
-            feelingLine(size: 14)
-            feelingLine(size: 13)
+            feelingLine(size: 14, gap: 8)
+            feelingLine(size: 13, gap: 8)
+            feelingLine(size: 13, gap: 6)
+            feelingLine(size: 13, gap: 4)
         }
         .frame(height: 24)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func feelingLine(size: CGFloat) -> some View {
+    private func feelingLine(size: CGFloat, gap: CGFloat) -> some View {
         let asked = appState.dailyLog.mood == nil
         return HStack(spacing: 0) {
             Text(asked ? "How are you feeling?" : "Feeling")
@@ -239,7 +243,7 @@ struct HomeScreen: View {
                             }
                         }
                         .fixedSize()
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, gap)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
