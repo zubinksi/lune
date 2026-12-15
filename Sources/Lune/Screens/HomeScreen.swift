@@ -87,7 +87,6 @@ struct HomeScreen: View {
         .background(PaperBackground().ignoresSafeArea())
         .onAppear {
             refreshIfNeeded()
-            if appState.dailyLog.mood == nil { moodOpen = true }
         }
         .sensoryFeedback(.selection, trigger: appState.dailyLog.mood)
         .sensoryFeedback(.selection, trigger: picks)
@@ -163,25 +162,18 @@ struct HomeScreen: View {
         .overlay(alignment: .bottom) { EdgeRule() }
     }
 
-    // MARK: - Headline focus, with the mood chip beside it
+    // MARK: - Feeling row and headline focus
     private var headlineSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 10) {
-                Text(headline.headline)
-                    .font(LFont.display(32, italic: true))
-                    .foregroundColor(.lInk)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                moodChip
-            }
+            feelingRow
+                .padding(.bottom, 6)
 
-            if moodOpen {
-                moodPicker
-                    .padding(.top, 10)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            Text(headline.headline)
+                .font(LFont.display(32, italic: true))
+                .foregroundColor(.lInk)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .accessibilityAddTraits(.isHeader)
 
             Text(headline.why)
                 .font(LFont.body(14))
@@ -201,51 +193,66 @@ struct HomeScreen: View {
         .animation(.easeInOut(duration: 0.2), value: headline.kind)
     }
 
-    private var moodChip: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.2)) { moodOpen.toggle() }
-        } label: {
-            HStack(spacing: 5) {
-                Text(appState.dailyLog.mood ?? "Mood")
-                    .font(LFont.body(12.5))
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
-                    .rotationEffect(.degrees(moodOpen ? 180 : 0))
-            }
-            .foregroundColor(.lInk2)
-            .padding(.leading, 12)
-            .padding(.trailing, 10)
-            .frame(height: 30)
-            .raised(Capsule())
-            .fixedSize()
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(appState.dailyLog.mood.map { "Mood: \($0). Change" } ?? "Log how you feel")
-    }
+    /// Today's mood; steady until changed. The daily log clears each day.
+    private var mood: String { appState.dailyLog.mood ?? "Steady" }
 
-    private var moodPicker: some View {
-        HStack(spacing: 6) {
-            ForEach(moods, id: \.self) { m in
-                let selected = appState.dailyLog.mood == m
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        if appState.dailyLog.mood != m { picks = [] }   // a new headline, new foods
-                        appState.dailyLog.mood = m
-                        moodOpen = false
+    // The daily check-in, as a sentence: "Feeling steady". The mood word has a dotted
+    // underline as its tap cue (the phase link above already uses a chevron). Tapping it
+    // slides the other moods out to its right, lighter, on the same line, so nothing moves.
+    private var feelingRow: some View {
+        HStack(spacing: 0) {
+            Text("Feeling")
+                .font(LFont.body(14))
+                .foregroundColor(.lInk2)
+                .padding(.trailing, 7)
+
+            Button {
+                withAnimation(.easeOut(duration: 0.22)) { moodOpen.toggle() }
+            } label: {
+                Text(mood.lowercased())
+                    .font(LFont.body(14, weight: .medium))
+                    .foregroundColor(.lInk)
+                    .padding(.bottom, 3)
+                    .overlay(alignment: .bottom) {
+                        DottedRule()
+                            .stroke(Color.lInk3, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 3]))
+                            .frame(height: 1.5)
+                            .opacity(moodOpen ? 0 : 1)
                     }
-                } label: {
-                    Text(m)
-                        .font(LFont.body(13))
-                        .foregroundColor(selected ? .lOnPlum : .lInk)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .raised(RoundedRectangle(cornerRadius: 10, style: .continuous), selected: selected)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                    .frame(minHeight: 44)
+                    .padding(.trailing, 7)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Feeling \(mood.lowercased()) today")
+            .accessibilityHint(moodOpen ? "Keeps this mood" : "Change how you feel today")
+
+            if moodOpen {
+                HStack(spacing: 0) {
+                    ForEach(moods.filter { $0 != mood }, id: \.self) { m in
+                        Button {
+                            withAnimation(.easeOut(duration: 0.22)) {
+                                if appState.dailyLog.mood != m { picks = [] }   // a new headline, new foods
+                                appState.dailyLog.mood = m
+                                moodOpen = false
+                            }
+                        } label: {
+                            Text(m.lowercased())
+                                .font(LFont.body(14))
+                                .foregroundColor(.lInk.opacity(0.5))
+                                .frame(minHeight: 44)
+                                .padding(.horizontal, 7)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Feeling \(m.lowercased())")
+                    }
+                }
+                .transition(.opacity.combined(with: .offset(x: -8)))
+            }
+            Spacer(minLength: 0)
         }
+        .frame(height: 30)
     }
 
     // MARK: - Focus tiles
@@ -450,6 +457,16 @@ private struct TitleOffsetKey: PreferenceKey {
 /// One tick per day of the cycle. Today is in its phase colour, past days are a tint of
 /// theirs, the days ahead are grey. Phase names sit underneath in mono, each as wide as its phase.
 /// `decorative` lights every day, for the welcome screen.
+/// A straight line along the bottom of its frame, stroked with dashes for a dotted rule.
+private struct DottedRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return p
+    }
+}
+
 struct CycleGauge: View {
     let day: Int
     let length: Int
