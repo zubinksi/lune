@@ -116,7 +116,7 @@ struct HomeScreen: View {
             HStack(alignment: .center) {
                 // Context, not the message: the headline below is the largest type on the page.
                 Text("Day \(appState.cycleDay)")
-                    .font(LFont.displayRegular(28))
+                    .font(LFont.displayRegular(22))
                     .foregroundColor(.lInk)
                     .accessibilityAddTraits(.isHeader)
                     .background(GeometryReader { g in
@@ -230,13 +230,12 @@ struct HomeScreen: View {
                     Text(m.lowercased())
                         .font(LFont.body(size, weight: current ? .medium : .regular))
                         .foregroundColor(current ? .lInk : .lInk3)
-                        // The rule hangs below the word without padding it, so words stay on one line.
-                        .overlay(alignment: .bottom) {
+                        // A pen loop around the word, drawn outside its frame so the row keeps its width.
+                        .overlay {
                             if current {
-                                DottedRule()
-                                    .stroke(Color.lInk3, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 3]))
-                                    .frame(height: 1.5)
-                                    .offset(y: 4)
+                                PenCircle()
+                                    .padding(.horizontal, -6)
+                                    .padding(.vertical, -5)
                             }
                         }
                         .fixedSize()
@@ -544,11 +543,44 @@ private struct TitleOffsetKey: PreferenceKey {
 /// theirs, the days ahead are gray. Phase names sit underneath in mono, each as wide as its phase.
 /// `decorative` lights every day, for the welcome screen.
 /// A straight line along the bottom of its frame, stroked with dashes for a dotted rule.
-private struct DottedRule: Shape {
+/// A quick pen loop around the chosen feeling: a slightly tilted oval whose end overshoots
+/// its start, as a hand would draw it. Draws itself on when it appears.
+private struct PenCircle: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drawn: CGFloat = 0
+
+    var body: some View {
+        PenLoop()
+            .trim(from: 0, to: drawn)
+            .stroke(Color.lInk2, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear {
+                if reduceMotion { drawn = 1 }
+                else { withAnimation(.easeOut(duration: 0.4)) { drawn = 1 } }
+            }
+    }
+}
+
+private struct PenLoop: Shape {
     func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let rx = rect.width / 2, ry = rect.height / 2
+        let tilt: CGFloat = -0.05                 // a touch off level
+        let start: CGFloat = -2.5                 // begins up and to the left
+        let sweep: CGFloat = .pi * 2 * 1.1        // goes a little past where it started
+        let steps = 80
         var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        for i in 0...steps {
+            let t = CGFloat(i) / CGFloat(steps)
+            let a = start + sweep * t
+            // Starts a little wide and finishes a little tight, so the ends cross rather than meet.
+            let scale = 1.04 - 0.09 * t + 0.015 * sin(3 * a)
+            let x = rx * scale * cos(a), y = ry * scale * sin(a)
+            let pt = CGPoint(x: c.x + x * cos(tilt) - y * sin(tilt),
+                             y: c.y + x * sin(tilt) + y * cos(tilt))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
         return p
     }
 }
