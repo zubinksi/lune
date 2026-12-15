@@ -22,7 +22,7 @@ struct SignupHeaderView: View {
 
             Spacer()
 
-            ProgressDots(step: step, total: 4)
+            ProgressDots(step: step, total: 3)
 
             Spacer()
 
@@ -71,7 +71,7 @@ struct SignupSymptomsScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 1 of 4")
+                    Eyebrow("Step 1 of 3")
 
                     Spacer().frame(height: 12)
 
@@ -138,7 +138,7 @@ struct SignupDietScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 2 of 4")
+                    Eyebrow("Step 2 of 3")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -204,7 +204,7 @@ struct SignupCookingStyleScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 3 of 4")
+                    Eyebrow("Step 3 of 3")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -267,60 +267,8 @@ struct SignupCookingStyleScreen: View {
             }
 
             VStack {
-                PillButton(label: "Continue") {
+                PillButton(label: "Get started") {
                     notesFocused = false
-                    appState.advance()
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 40)
-        }
-        .background(PaperBackground().ignoresSafeArea())
-    }
-}
-
-// MARK: - Name step
-struct SignupNotesScreen: View {
-    @EnvironmentObject var appState: AppState
-
-    var body: some View {
-        VStack(spacing: 0) {
-            SignupHeaderView(step: 3)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 4 of 4")
-                    Spacer().frame(height: 12)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("What should")
-                            .font(LFont.display(36))
-                        Text("Ona call you?").font(LFont.display(36, italic: true))
-                    }
-                    .tracking(-0.4)
-                    .foregroundColor(.lInk)
-
-                    Spacer().frame(height: 12)
-
-                    BodyText(text: "Ona will use your name to make recommendations feel personal.")
-
-                    Spacer().frame(height: 28)
-
-                    TextField("Your name", text: $appState.profile.name)
-                        .font(LFont.body(15))
-                        .foregroundColor(.lInk)
-                        .padding(18)
-                        .surface(radius: 14)
-
-                    Spacer().frame(height: 40)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 32)
-            }
-
-            VStack {
-                PillButton(label: "Continue") {
                     appState.advance()
                 }
             }

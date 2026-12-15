@@ -13,20 +13,6 @@ struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer().frame(height: 80)
 
-                    // MARK: Profile
-                    sectionLabel("Profile")
-                    Spacer().frame(height: 10)
-
-                    Eyebrow("Your name")
-                    Spacer().frame(height: 8)
-                    TextField("e.g. Genesha", text: $appState.profile.name)
-                        .font(LFont.body(15))
-                        .foregroundColor(.lInk)
-                        .padding(18)
-                        .surface(radius: 14)
-
-                    rule(40)
-
                     // MARK: Appearance
                     sectionLabel("Appearance")
                     Spacer().frame(height: 6)

@@ -6,7 +6,6 @@ enum AppScreen: String {
     case signupSymptoms
     case signupDiet
     case signupCookingStyle
-    case signupNotes
     case home
 }
 
@@ -87,9 +86,11 @@ class AppState: ObservableObject {
             profile = p
         }
 
-        if let raw = defaults.string(forKey: "screen"),
-           let s = AppScreen(rawValue: raw) {
-            screen = s
+        if let raw = defaults.string(forKey: "screen") {
+            // The name step was removed; anyone saved on it resumes on the step before.
+            if let s = AppScreen(rawValue: raw == "signupNotes" ? "signupCookingStyle" : raw) {
+                screen = s
+            }
         }
 
         let today = todayString()
@@ -284,8 +285,7 @@ class AppState: ObservableObject {
         case .connect:             screen = .signupSymptoms
         case .signupSymptoms:      screen = .signupDiet
         case .signupDiet:          screen = .signupCookingStyle
-        case .signupCookingStyle:  screen = .signupNotes
-        case .signupNotes:         screen = .home
+        case .signupCookingStyle:  screen = .home
         case .home:                break
         }
     }
@@ -294,7 +294,6 @@ class AppState: ObservableObject {
         switch screen {
         case .signupDiet:          screen = .signupSymptoms
         case .signupCookingStyle:  screen = .signupDiet
-        case .signupNotes:         screen = .signupCookingStyle
         default:                   break
         }
     }

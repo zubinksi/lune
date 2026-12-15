@@ -23,7 +23,6 @@ struct RootView: View {
             case .signupSymptoms:      SignupSymptomsScreen()
             case .signupDiet:          SignupDietScreen()
             case .signupCookingStyle:  SignupCookingStyleScreen()
-            case .signupNotes:         SignupNotesScreen()
             case .home:            HomeScreen()
             }
         }
