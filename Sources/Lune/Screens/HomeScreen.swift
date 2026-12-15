@@ -2,17 +2,18 @@ import SwiftUI
 
 // MARK: - Today
 // The phase guide. A header, a step lighter than the page, with the day, the phase and a cycle gauge;
-// a headline focus chosen by mood; three focus foods as tiles on the phase's band paper;
-// a card of the phase's other benefits as one-line food pills. Tapping a tile or pill
-// picks it; "Create a recipe · N" opens the generator with the picks. No tab bar:
-// profile sits top right, saved recipes beside the main button.
+// the mood check-in; a headline focus chosen by mood; three focus foods as tiles on the phase's
+// band paper; then today's breakfast, lunch and dinner built around them, made ahead so they're
+// there on open. Tapping a tile picks it; "Make something with N" opens the generator with the
+// picks. No tab bar: profile sits top right, saved recipes beside the main button.
 struct HomeScreen: View {
     @EnvironmentObject var appState: AppState
 
     @State private var showSettings = false
     @State private var showSavedRecipes = false
     @State private var showWhy = false
-    @State private var moodOpen = false
+    @State private var openRecipe: Recipe? = nil
+    @Environment(\.scenePhase) private var scenePhase
     @State private var picks: [String] = []
     @State private var generator: GeneratorLaunch? = nil
     @State private var titleCollapsed = false
@@ -30,26 +31,8 @@ struct HomeScreen: View {
     private var headline: NutritionFocus { guide.headline(forMood: appState.dailyLog.mood) }
     private var heroFoods: [GuideFood] { headline.foods(for: diet) }
 
-    private struct BenefitRow: Identifiable {
-        let focus: NutritionFocus
-        let foods: [GuideFood]
-        var id: FocusKind { focus.kind }
-    }
-
-    /// The other benefits, each with up to four foods not already shown above it.
-    private var rows: [BenefitRow] {
-        var seen = Set(heroFoods.map(\.name))
-        var out: [BenefitRow] = []
-        for row in guide.rows(excluding: headline) {
-            let all = row.foods(for: diet, limit: 8)
-            var fresh = all.filter { !seen.contains($0.name) }
-            if fresh.isEmpty { fresh = all }
-            let shown = Array(fresh.prefix(4))
-            shown.forEach { seen.insert($0.name) }
-            out.append(BenefitRow(focus: row, foods: shown))
-        }
-        return out
-    }
+    /// Today's breakfast, lunch and dinner for the current focus, once made.
+    private var meals: [Recipe]? { appState.todayMeals[appState.todayMealsKey] }
 
     private func refreshIfNeeded() {
         guard appState.profile.healthKitConnected else { return }
@@ -69,7 +52,7 @@ struct HomeScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 headlineSection.padding(.top, 24)
-                rowsSection.padding(.top, 24)
+                mealsSection.padding(.top, 24)
             }
             .padding(.bottom, 16)
         }
@@ -87,6 +70,16 @@ struct HomeScreen: View {
         .background(PaperBackground().ignoresSafeArea())
         .onAppear {
             refreshIfNeeded()
+        }
+        // Make today's meals for this focus: on open, when the mood changes the focus,
+        // and when the app comes back to the front (possibly on a new day).
+        .task(id: appState.todayMealsKey) { await appState.loadTodayMeals() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await appState.loadTodayMeals() } }
+        }
+        .fullScreenCover(item: $openRecipe) { recipe in
+            RecipeDetailView(recipe: recipe, currentPhase: phase.name)
+                .environmentObject(appState)
         }
         .sensoryFeedback(.selection, trigger: appState.dailyLog.mood)
         .sensoryFeedback(.selection, trigger: picks)
@@ -196,65 +189,64 @@ struct HomeScreen: View {
     /// Today's mood; steady until changed. The daily log clears each day.
     private var mood: String { appState.dailyLog.mood ?? "Steady" }
 
-    // The daily check-in, as a sentence: "Feeling steady". The mood word has a dotted
-    // underline as its tap cue (the phase link above already uses a chevron). Tapping it
-    // slides the other moods out to its right in secondary text, on the same line, so nothing moves.
+    // The daily check-in. All four moods stay on one line and never collapse; the current
+    // one is medium ink with a dotted underline, the others secondary text. Until she answers,
+    // the line asks "How are you feeling?" with steady preselected (the page below is already
+    // steady's); after her first tap it reads "Feeling", so the answer registers without
+    // anything moving. If 14pt doesn't fit (smaller phones), the line drops to 13pt.
     private var feelingRow: some View {
-        HStack(spacing: 0) {
-            Text("Feeling")
-                .font(LFont.body(14))
-                .foregroundColor(.lInk2)
-                .padding(.trailing, 7)
-
-            Button {
-                withAnimation(.easeOut(duration: 0.22)) { moodOpen.toggle() }
-            } label: {
-                Text(mood.lowercased())
-                    .font(LFont.body(14, weight: .medium))
-                    .foregroundColor(.lInk)
-                    // The rule hangs below the word without padding it, so the word stays
-                    // centred on the same line as "Feeling".
-                    .overlay(alignment: .bottom) {
-                        DottedRule()
-                            .stroke(Color.lInk3, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 3]))
-                            .frame(height: 1.5)
-                            .offset(y: 4)
-                            .opacity(moodOpen ? 0 : 1)
-                    }
-                    .frame(minHeight: 44)
-                    .padding(.trailing, 7)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Feeling \(mood.lowercased()) today")
-            .accessibilityHint(moodOpen ? "Keeps this mood" : "Change how you feel today")
-
-            if moodOpen {
-                HStack(spacing: 0) {
-                    ForEach(moods.filter { $0 != mood }, id: \.self) { m in
-                        Button {
-                            withAnimation(.easeOut(duration: 0.22)) {
-                                if appState.dailyLog.mood != m { picks = [] }   // a new headline, new foods
-                                appState.dailyLog.mood = m
-                                moodOpen = false
-                            }
-                        } label: {
-                            Text(m.lowercased())
-                                .font(LFont.body(14))
-                                .foregroundColor(.lInk3)   // secondary text: passes 4.5:1, unlike faded ink
-                                .frame(minHeight: 44)
-                                .padding(.horizontal, 7)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Feeling \(m.lowercased())")
-                    }
-                }
-                .transition(.opacity.combined(with: .offset(x: -8)))
-            }
-            Spacer(minLength: 0)
+        ViewThatFits(in: .horizontal) {
+            feelingLine(size: 14)
+            feelingLine(size: 13)
         }
         .frame(height: 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func feelingLine(size: CGFloat) -> some View {
+        let asked = appState.dailyLog.mood == nil
+        return HStack(spacing: 0) {
+            Text(asked ? "How are you feeling?" : "Feeling")
+                .font(LFont.body(size))
+                .foregroundColor(.lInk2)
+                .padding(.trailing, 4)
+                .fixedSize()
+
+            ForEach(moods, id: \.self) { m in
+                let current = m == mood
+                Button { setMood(m) } label: {
+                    Text(m.lowercased())
+                        .font(LFont.body(size, weight: current ? .medium : .regular))
+                        .foregroundColor(current ? .lInk : .lInk3)
+                        // The rule hangs below the word without padding it, so words stay on one line.
+                        .overlay(alignment: .bottom) {
+                            if current {
+                                DottedRule()
+                                    .stroke(Color.lInk3, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 3]))
+                                    .frame(height: 1.5)
+                                    .offset(y: 4)
+                            }
+                        }
+                        .fixedSize()
+                        .padding(.horizontal, 4)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Feeling \(m.lowercased())")
+                .accessibilityAddTraits(current && !asked ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(asked ? "How are you feeling today?" : "Feeling")
+    }
+
+    private func setMood(_ m: String) {
+        let before = headline.kind
+        withAnimation(.easeOut(duration: 0.2)) {
+            appState.dailyLog.mood = m
+            if headline.kind != before { picks = [] }   // a new headline, new foods
+        }
     }
 
     // MARK: - Focus tiles
@@ -311,73 +303,140 @@ struct HomeScreen: View {
         .accessibilityHint(on ? "Remove from your recipe" : "Add to your recipe")
     }
 
-    // MARK: - Benefit rows
-    private var rowsSection: some View {
-        let rows = self.rows
-        return VStack(alignment: .leading, spacing: 0) {
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(row.focus.rowTitle)
-                                .font(LFont.body(14.5, weight: .medium))
-                                .foregroundColor(.lInk)
-                            Text(row.focus.nutrient.uppercased())
-                                .font(LFont.mono(10))
-                                .tracking(0.8)
-                                .foregroundColor(.lInk3)
-                                .lineLimit(1)
+    // MARK: - Today's recipes
+    // Breakfast, lunch and dinner built around the hero foods, in one card. No images:
+    // the tiles above carry the illustrations. Tap a row for the recipe; the bookmark saves it.
+    @ViewBuilder
+    private var mealsSection: some View {
+        if appState.aiEnabled {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Today's recipes")
+                    .font(LFont.body(15, weight: .medium))
+                    .foregroundColor(.lInk)
+                    .accessibilityAddTraits(.isHeader)
+
+                Group {
+                    if let meals {
+                        VStack(spacing: 0) {
+                            ForEach(Array(meals.enumerated()), id: \.element.id) { i, recipe in
+                                if i > 0 { EdgeRule() }
+                                mealRow(recipe)
+                            }
                         }
-                        oneLineChips(row.foods)
+                        .transition(.opacity)
+                    } else if appState.todayMealsFailed.contains(appState.todayMealsKey) {
+                        mealsFailed
+                    } else {
+                        mealsLoading
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    if i < rows.count - 1 { EdgeRule() }
                 }
+                .surface(radius: 18)
             }
-            .surface(radius: 18)
+            .padding(.horizontal, 24)
+            .animation(.easeInOut(duration: 0.25), value: meals?.map(\.id))
+        }
+    }
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("GO EASY")
-                    .font(LFont.mono(10))
-                    .tracking(1.2)
-                    .foregroundColor(.lInk3)
-                Text(guide.goEasy)
-                    .font(LFont.body(13))
-                    .foregroundColor(.lInk2)
+    /// "Breakfast · 10 min" → ("Breakfast", "10 min").
+    private func mealParts(_ recipe: Recipe) -> (meal: String, time: String) {
+        let parts = recipe.time.components(separatedBy: " · ")
+        return parts.count == 2 ? (parts[0], parts[1]) : ("", recipe.time)
+    }
+
+    private func isSaved(_ recipe: Recipe) -> Bool {
+        appState.savedRecipes.contains { $0.name == recipe.name }
+    }
+
+    private func toggleSave(_ recipe: Recipe) {
+        if isSaved(recipe) {
+            appState.savedRecipes.removeAll { $0.name == recipe.name }
+        } else {
+            appState.savedRecipes.append(recipe)
+        }
+    }
+
+    private func mealRow(_ recipe: Recipe) -> some View {
+        let (meal, time) = mealParts(recipe)
+        let saved = isSaved(recipe)
+        return HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) {
+                    Text(meal.uppercased())
+                        .foregroundColor(.lInk2)
+                    Text(time.uppercased())
+                        .foregroundColor(.lInk3)
+                }
+                .font(LFont.mono(11))
+                .tracking(0.6)
+                Text(recipe.name)
+                    .font(LFont.displayRegular(20))
+                    .foregroundColor(.lInk)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 12)
-            .padding(.horizontal, 4)
-            .accessibilityElement(children: .combine)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button { toggleSave(recipe) } label: {
+                Image(systemName: saved ? "bookmark.fill" : "bookmark")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundColor(saved ? .lPlum : .lInk3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, -10)
+            .accessibilityLabel(saved ? "Remove \(recipe.name) from saved" : "Save \(recipe.name)")
+            .sensoryFeedback(.success, trigger: saved)
         }
-        .padding(.horizontal, 24)
-        .animation(.easeInOut(duration: 0.2), value: headline.kind)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .onTapGesture { openRecipe = recipe }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(meal), \(recipe.name), \(time)")
+        .accessibilityAction(named: "View recipe") { openRecipe = recipe }
     }
 
-    /// Pills never wrap: show as many whole pills as fit on one line.
-    private func oneLineChips(_ foods: [GuideFood]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            chipRow(foods, count: 4)
-            chipRow(foods, count: 3)
-            chipRow(foods, count: 2)
-            chipRow(foods, count: 1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func chipRow(_ foods: [GuideFood], count: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach(foods.prefix(count), id: \.self) { food in
-                ChipButton(label: food.name.lowercased(), selected: isPicked(food.name), compact: true) {
-                    togglePick(food.name)
+    /// Placeholder rows while Ona plans the day: the meal names are known, the recipes aren't.
+    private var mealsLoading: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(["Breakfast", "Lunch", "Dinner"].enumerated()), id: \.offset) { i, meal in
+                if i > 0 { EdgeRule() }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(meal.uppercased())
+                        .font(LFont.mono(11))
+                        .tracking(0.6)
+                        .foregroundColor(.lInk3)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color.lInk.opacity(0.07))
+                        .frame(width: ([190, 230, 170] as [CGFloat])[i], height: 16)
                 }
-                .accessibilityHint(isPicked(food.name) ? "Remove from your recipe" : "Add to your recipe")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
         }
+        .phaseAnimator([0.55, 1.0]) { content, o in content.opacity(o) } animation: { _ in .easeInOut(duration: 0.9) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ona is planning today's recipes")
+    }
+
+    private var mealsFailed: some View {
+        HStack(spacing: 12) {
+            Text("Ona couldn't plan today's recipes just now.")
+                .font(LFont.body(14))
+                .foregroundColor(.lInk2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Try again") {
+                Task { await appState.loadTodayMeals(retry: true) }
+            }
+            .font(LFont.body(14, weight: .medium))
+            .foregroundColor(.lPlum)
+            .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     // MARK: - Bottom bar: the main action, and saved recipes beside it
@@ -387,7 +446,7 @@ struct HomeScreen: View {
             Button {
                 generator = GeneratorLaunch(include: picks)
             } label: {
-                Text(picks.isEmpty ? "Create a recipe" : "Create a recipe · \(picks.count)")
+                Text(picks.isEmpty ? "Make something else" : "Make something with \(picks.count)")
                     .font(LFont.body(15, weight: .medium))
                     .foregroundColor(.lOnPlum)
                     .frame(maxWidth: .infinity, minHeight: 54)
@@ -395,8 +454,8 @@ struct HomeScreen: View {
                     .contentTransition(.numericText())
             }
             .buttonStyle(ScaleButtonStyle())
-            .accessibilityLabel(picks.isEmpty ? "Create a recipe"
-                                : "Create a recipe with \(picks.joined(separator: ", ").lowercased())")
+            .accessibilityLabel(picks.isEmpty ? "Make something else"
+                                : "Make something with \(picks.joined(separator: ", ").lowercased())")
 
             Button { showSavedRecipes = true } label: {
                 Image(systemName: "bookmark")

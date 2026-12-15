@@ -27,6 +27,13 @@ class AppState: ObservableObject {
     @Published var kitchen: [String] = []              // ingredients she has on hand, kept between visits
     @Published var recentRecipeNames: [String] = []    // so new ideas don't repeat recent ones
 
+    // Today's recipes: breakfast, lunch and dinner, made once per day for each focus
+    // (phase + mood) so switching moods back and forth doesn't ask again.
+    @Published var todayMeals: [String: [Recipe]] = [:]
+    @Published var todayMealsLoading: Set<String> = []
+    @Published var todayMealsFailed: Set<String> = []
+    private var todayMealsDate: String = ""
+
     private let defaults = UserDefaults.standard
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
@@ -117,6 +124,13 @@ class AppState: ObservableObject {
             defaults.removeObject(forKey: key)
         }
 
+        if defaults.string(forKey: "todayMealsDate") == today,
+           let data = defaults.data(forKey: "todayMeals"),
+           let meals = try? decoder.decode([String: [Recipe]].self, from: data) {
+            todayMeals = meals
+            todayMealsDate = today
+        }
+
         if let data = defaults.data(forKey: "recentRecipeNames"),
            let names = try? decoder.decode([String].self, from: data) {
             recentRecipeNames = names
@@ -146,6 +160,10 @@ class AppState: ObservableObject {
         }
         if let data = try? encoder.encode(kitchen) {
             defaults.set(data, forKey: "kitchen")
+        }
+        if let data = try? encoder.encode(todayMeals) {
+            defaults.set(data, forKey: "todayMeals")
+            defaults.set(todayMealsDate, forKey: "todayMealsDate")
         }
         if let data = try? encoder.encode(recentRecipeNames) {
             defaults.set(data, forKey: "recentRecipeNames")
@@ -254,6 +272,114 @@ class AppState: ObservableObject {
         let recipes = try decodeGeneratedRecipes(text)
         recentRecipeNames = Array((recipes.map(\.name) + recentRecipeNames).prefix(21))
         return recipes
+    }
+
+    // MARK: - Today's recipes
+
+    /// Which set of meals fits right now: one per phase and focus.
+    var todayMealsKey: String {
+        "\(phaseInfo.name)-\(phaseGuide.headline(forMood: dailyLog.mood).kind.rawValue)"
+    }
+
+    /// Starts a new day if the date has changed while the app stayed open: the mood
+    /// question is asked again and yesterday's meals are dropped.
+    func rollOverIfNewDay() {
+        let today = todayString()
+        guard todayMealsDate != today else { return }
+        if !todayMealsDate.isEmpty { dailyLog = DailyLog() }
+        todayMeals = [:]
+        todayMealsFailed = []
+        todayMealsDate = today
+    }
+
+    /// Makes today's breakfast, lunch and dinner for the current focus, unless they exist.
+    func loadTodayMeals(retry: Bool = false) async {
+        rollOverIfNewDay()
+        guard aiEnabled else { return }
+        let key = todayMealsKey
+        if todayMeals[key] != nil || todayMealsLoading.contains(key) { return }
+        if todayMealsFailed.contains(key) && !retry { return }
+        todayMealsLoading.insert(key)
+        todayMealsFailed.remove(key)
+        do {
+            let meals = try await generateDayMeals()
+            todayMeals[key] = meals
+        } catch {
+            todayMealsFailed.insert(key)
+        }
+        todayMealsLoading.remove(key)
+    }
+
+    private func generateDayMeals() async throws -> [Recipe] {
+        let phase = phaseInfo
+        let guide = phaseGuide
+        let diet = profile.diet
+        let headline = guide.headline(forMood: dailyLog.mood)
+        let heroFoods = headline.foods(for: diet).map { $0.name.lowercased() }
+        let otherFoods = guide.rows(excluding: headline)
+            .flatMap { $0.foods(for: diet, limit: 3).map { $0.name.lowercased() } }
+
+        let symptoms = profile.symptoms.isEmpty ? "none" : profile.symptoms.joined(separator: ", ")
+        let dietText = diet.isEmpty ? "no restrictions" : diet.joined(separator: ", ")
+        let cookingStyles = profile.cookingStyles.isEmpty ? "no preference" : profile.cookingStyles.joined(separator: ", ")
+        let cookingStyleNotes = profile.cookingStyleNotes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let avoidNames = Array(recentRecipeNames.prefix(20))
+
+        var context = """
+        - Phase: \(phase.name), day \(cycleDay) of \(cycleLength). Today's focus: \(headline.headline.lowercased()) (\(headline.nutrient)).
+        - Today's hero foods (build each meal around at least one): \(heroFoods.joined(separator: ", "))
+        - Other phase foods to draw on: \(otherFoods.joined(separator: ", "))
+        - Season: \(currentSeason()), favour what's in season
+        - How she feels: \(dailyLog.mood ?? "steady")
+        - Symptoms to address: \(symptoms)
+        - Dietary preferences (must respect): \(dietText)
+        - Cooking style & flavour profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
+        - Go easy on: \(guide.goEasy)
+        """
+        if !avoidNames.isEmpty {
+            context += "\n- Don't repeat these recent recipes: \(avoidNames.joined(separator: ", "))"
+        }
+
+        let prompt = """
+        You are Ona, a warm, knowledgeable nutritionist who designs meals around the menstrual cycle.
+
+        Plan today's meals for one person: exactly 3 recipes, in this order: a breakfast, a lunch, a dinner. Breakfast about 10 minutes, lunch about 15, dinner 30 minutes or less. Make them different from each other.
+
+        Context:
+        \(context)
+
+        Quantities are for 1 serving: main components in substantive amounts (e.g. 80 g, ½ cup, 1 fillet), oils and spices in proportionally smaller ones (1 tbsp, ½ tsp).
+
+        Respond with ONLY a valid JSON object: no prose, no markdown, no code fences.
+
+        {
+          "recipes": [
+            {
+              "name": "short evocative name (max 6 words)",
+              "time": "e.g. 25 min",
+              "why": "ONE warm sentence (max 18 words) tying it to her phase and how she feels",
+              "icon": "one of: bowl, salmon, leaf, seed, cup, fruit",
+              "ingredients": ["6-9 lines, each 'quantity unit ingredient'"],
+              "steps": ["3-5 brief steps, one sentence each"]
+            }
+          ]
+        }
+        """
+
+        let text = try await callAnthropic(prompt: prompt)
+        let data = try decodeGeneratedRecipes(text)
+        let meals: [MealType] = [.breakfast, .lunch, .dinner]
+        guard data.count >= 3 else { throw URLError(.cannotParseResponse) }
+        recentRecipeNames = Array((data.prefix(3).map(\.name) + recentRecipeNames).prefix(21))
+        return zip(meals, data).map { meal, r in
+            Recipe(name: r.name,
+                   time: "\(meal.rawValue) · \(r.time)",
+                   why: r.why,
+                   ingredients: r.ingredients,
+                   steps: r.steps,
+                   icon: validIcon(r.icon),
+                   phase: phase.name)
+        }
     }
 
     // MARK: - HealthKit connect flow
