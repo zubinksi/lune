@@ -1,7 +1,7 @@
 import SwiftUI
 
-// MARK: - Create a recipe
-// Opened from Today's "Make something else". Pick foods from the phase's benefits (today's
+// MARK: - Make something else
+// Opened from Today's "Make something else", always at full height. Pick foods from the phase's benefits (today's
 // focus first, then cravings, bloating and so on), a meal, what's in the kitchen and a note,
 // and Ona builds three ideas around them. Tiles picked on Today arrive already selected.
 struct RecipeGeneratorSheet: View {
@@ -14,7 +14,6 @@ struct RecipeGeneratorSheet: View {
     @State private var notes = ""
     @State private var servings = 1
     @State private var showResults = false
-    @State private var detent: PresentationDetent = .fraction(0.82)
     @FocusState private var focused: Field?
 
     private enum Field { case kitchen, notes }
@@ -33,7 +32,7 @@ struct RecipeGeneratorSheet: View {
         var id: FocusKind { focus.kind }
     }
 
-    /// Today's focus first, then the phase's other benefits, each with up to four foods
+    /// Today's focus first, then the phase's other benefits, each with up to five foods
     /// not already shown in an earlier row.
     private var rows: [BenefitRow] {
         let headline = guide.headline(forMood: appState.dailyLog.mood)
@@ -43,7 +42,7 @@ struct RecipeGeneratorSheet: View {
             let all = row.foods(for: diet, limit: 8)
             var fresh = all.filter { !seen.contains($0.name) }
             if fresh.isEmpty { fresh = all }
-            let shown = Array(fresh.prefix(4))
+            let shown = Array(fresh.prefix(5))
             shown.forEach { seen.insert($0.name) }
             out.append(BenefitRow(focus: row, foods: shown))
         }
@@ -73,12 +72,9 @@ struct RecipeGeneratorSheet: View {
                         .toolbar(.hidden, for: .navigationBar)
                 }
         }
-        .presentationDetents([.fraction(0.82), .large], selection: $detent)
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground { PaperBackground() }
-        .onChange(of: showResults) { _, showing in
-            if showing { detent = .large }
-        }
     }
 
     // MARK: Form
@@ -88,11 +84,11 @@ struct RecipeGeneratorSheet: View {
                 header
                 contextChips.padding(.top, 10)
 
-                label("Build it around").padding(.top, 24)
-                benefitsCard.padding(.top, 10)
-
                 label("Which meal?").padding(.top, 24)
                 mealPicker.padding(.top, 10)
+
+                label("Build it around").padding(.top, 24)
+                benefitsCard.padding(.top, 10)
 
                 label("In your kitchen").padding(.top, 24)
                 kitchenField.padding(.top, 10)
@@ -121,7 +117,7 @@ struct RecipeGeneratorSheet: View {
 
     private var header: some View {
         HStack {
-            Text("Create a recipe")
+            Text("Make something else")
                 .font(LFont.displayRegular(30))
                 .foregroundColor(.lInk)
                 .accessibilityAddTraits(.isHeader)
@@ -139,12 +135,19 @@ struct RecipeGeneratorSheet: View {
     }
 
     /// What Ona already knows: phase, mood, diet. Information only, not buttons.
+    /// One row that never wraps; if it's wider than the sheet it scrolls, fading at the edge.
     private var contextChips: some View {
-        FlowLayout(spacing: 6) {
-            contextChip("\(phase.name) · Day \(appState.cycleDay)")
-            if let mood = appState.dailyLog.mood { contextChip(mood) }
-            ForEach(appState.profile.diet.prefix(2), id: \.self) { contextChip($0) }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                contextChip("\(phase.name) · Day \(appState.cycleDay)")
+                if let mood = appState.dailyLog.mood { contextChip(mood) }
+                ForEach(appState.profile.diet, id: \.self) { contextChip($0) }
+            }
+            .padding(.trailing, 24)
         }
+        .padding(.trailing, -24)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+                             startPoint: .leading, endPoint: .trailing))
         .accessibilityElement(children: .combine)
     }
 
@@ -169,38 +172,51 @@ struct RecipeGeneratorSheet: View {
     }
 
     // MARK: Benefits
-    // The phase's benefits as one-line food pills: tap to build the recipe around them.
+    // The phase's benefits, compact: one line per concern. The name and nutrient sit in a
+    // narrow column; the food pills scroll sideways to the sheet's edge, fading out.
     private var benefitsCard: some View {
         let rows = self.rows
         let shown = Set(rows.flatMap { $0.foods.map(\.name) })
         let extra = include.filter { !shown.contains($0) }
         return VStack(alignment: .leading, spacing: 0) {
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(rows) { row in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(row.focus.rowTitle)
-                                .font(LFont.body(14.5, weight: .medium))
+                                .font(LFont.body(13.5, weight: .medium))
                                 .foregroundColor(.lInk)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Text(row.focus.nutrient.uppercased())
-                                .font(LFont.mono(10))
-                                .tracking(0.8)
+                                .font(LFont.mono(9.5))
+                                .tracking(0.5)
                                 .foregroundColor(.lInk3)
                                 .lineLimit(1)
+                                .truncationMode(.tail)
                         }
-                        oneLineChips(row.foods)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: 106, alignment: .leading)
+                        .accessibilityElement(children: .combine)
 
-                    if i < rows.count - 1 { EdgeRule() }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(row.foods, id: \.self) { food in
+                                    ChipButton(label: food.name.lowercased(), selected: isPicked(food.name), compact: true) {
+                                        togglePick(food.name)
+                                    }
+                                    .accessibilityHint(isPicked(food.name) ? "Remove from your recipe" : "Build your recipe around it")
+                                }
+                            }
+                            .padding(.trailing, 24)
+                        }
+                        .padding(.trailing, -24)
+                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.84), .init(color: .clear, location: 1)],
+                                             startPoint: .leading, endPoint: .trailing))
+                    }
                 }
             }
-            .surface(radius: 18)
 
-            // Anything picked that isn't in the card (rare) stays visible and removable.
+            // Anything picked that isn't in the rows (rare) stays visible and removable.
             if !extra.isEmpty {
                 FlowLayout(spacing: 6) {
                     ForEach(extra, id: \.self) { item in
@@ -220,33 +236,10 @@ struct RecipeGeneratorSheet: View {
                     .foregroundColor(.lInk2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 12)
-            .padding(.horizontal, 4)
+            .padding(.top, 10)
             .accessibilityElement(children: .combine)
         }
         .sensoryFeedback(.selection, trigger: include)
-    }
-
-    /// Pills never wrap: show as many whole pills as fit on one line.
-    private func oneLineChips(_ foods: [GuideFood]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            chipRow(foods, count: 4)
-            chipRow(foods, count: 3)
-            chipRow(foods, count: 2)
-            chipRow(foods, count: 1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func chipRow(_ foods: [GuideFood], count: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach(foods.prefix(count), id: \.self) { food in
-                ChipButton(label: food.name.lowercased(), selected: isPicked(food.name), compact: true) {
-                    togglePick(food.name)
-                }
-                .accessibilityHint(isPicked(food.name) ? "Remove from your recipe" : "Build your recipe around it")
-            }
-        }
     }
 
     private var mealPicker: some View {
