@@ -36,7 +36,7 @@ struct HomeScreen: View {
         var id: FocusKind { focus.kind }
     }
 
-    /// The other benefits, each with up to three foods (one grid row) not already shown above it.
+    /// The other benefits, each with up to four foods not already shown above it.
     private var rows: [BenefitRow] {
         var seen = Set(heroFoods.map(\.name))
         var out: [BenefitRow] = []
@@ -44,7 +44,7 @@ struct HomeScreen: View {
             let all = row.foods(for: diet, limit: 8)
             var fresh = all.filter { !seen.contains($0.name) }
             if fresh.isEmpty { fresh = all }
-            let shown = Array(fresh.prefix(3))
+            let shown = Array(fresh.prefix(4))
             shown.forEach { seen.insert($0.name) }
             out.append(BenefitRow(focus: row, foods: shown))
         }
@@ -312,85 +312,72 @@ struct HomeScreen: View {
     }
 
     // MARK: - Benefit rows
-    // Each other benefit gets a label and one row of three cells on the same three columns
-    // as the tiles above. The cells are quieter than the tiles: light header paper, not the
-    // phase wash, so the phase colour marks only today's pick.
     private var rowsSection: some View {
         let rows = self.rows
         return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(rows) { row in
-                    VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(row.focus.rowTitle)
                                 .font(LFont.body(14.5, weight: .medium))
                                 .foregroundColor(.lInk)
                             Text(row.focus.nutrient.uppercased())
-                                .font(LFont.mono(11))
-                                .tracking(0.6)
+                                .font(LFont.mono(10))
+                                .tracking(0.8)
                                 .foregroundColor(.lInk3)
                                 .lineLimit(1)
                         }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isHeader)
-
-                        HStack(spacing: 8) {
-                            ForEach(0..<3, id: \.self) { i in
-                                if i < row.foods.count {
-                                    foodCell(row.foods[i])
-                                } else {
-                                    Color.clear.frame(maxWidth: .infinity, minHeight: 44)
-                                }
-                            }
-                        }
+                        oneLineChips(row.foods)
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if i < rows.count - 1 { EdgeRule() }
                 }
             }
+            .surface(radius: 18)
 
-            Text("Go easy on \(guide.goEasy).")
-                .font(LFont.body(14))
-                .foregroundColor(.lInk3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 16)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("GO EASY")
+                    .font(LFont.mono(10))
+                    .tracking(1.2)
+                    .foregroundColor(.lInk3)
+                Text(guide.goEasy)
+                    .font(LFont.body(13))
+                    .foregroundColor(.lInk2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 12)
+            .padding(.horizontal, 4)
+            .accessibilityElement(children: .combine)
         }
         .padding(.horizontal, 24)
         .animation(.easeInOut(duration: 0.2), value: headline.kind)
     }
 
-    private func foodCell(_ food: GuideFood) -> some View {
-        let on = isPicked(food.name)
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return Button { togglePick(food.name) } label: {
-            Text(food.name)
-                .font(LFont.body(14))
-                .foregroundColor(on ? .lOnPlum : .lInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background {
-                    if on {
-                        Color.lPlum
-                    } else {
-                        PaperBackground().overlay(Color.lHeaderLift)
-                    }
-                }
-                .clipShape(shape)
-                .overlay {
-                    if on {
-                        shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 2)
-                            .overlay(shape.strokeBorder(Color.lPlumEdge, lineWidth: 1))
-                    } else {
-                        shape.strokeBorder(Color.lHighlight, lineWidth: 2)
-                            .overlay(shape.strokeBorder(Color.lRuleStrong, lineWidth: 1))
-                    }
-                }
-                .contentShape(shape)
+    /// Pills never wrap: show as many whole pills as fit on one line.
+    private func oneLineChips(_ foods: [GuideFood]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            chipRow(foods, count: 4)
+            chipRow(foods, count: 3)
+            chipRow(foods, count: 2)
+            chipRow(foods, count: 1)
         }
-        .buttonStyle(ScaleButtonStyle())
-        .accessibilityLabel(food.name)
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityHint(on ? "Remove from your recipe" : "Add to your recipe")
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func chipRow(_ foods: [GuideFood], count: Int) -> some View {
+        HStack(spacing: 6) {
+            ForEach(foods.prefix(count), id: \.self) { food in
+                ChipButton(label: food.name.lowercased(), selected: isPicked(food.name), compact: true) {
+                    togglePick(food.name)
+                }
+                .accessibilityHint(isPicked(food.name) ? "Remove from your recipe" : "Add to your recipe")
+            }
+        }
     }
 
     // MARK: - Bottom bar: the main action, and saved recipes beside it
