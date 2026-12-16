@@ -15,6 +15,7 @@ struct HomeScreen: View {
     @State private var showWhy = false
     @State private var openRecipe: Recipe? = nil
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var picks: [String] = []
     @State private var generator: GeneratorLaunch? = nil
     @State private var titleCollapsed = false
@@ -52,8 +53,21 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                headlineSection.padding(.top, 24)
-                mealsSection.padding(.top, 24)
+                // The check-in opens the day's plan: no divider below it, so it reads as
+                // steering what follows. When the feeling changes the focus, the plan dips
+                // and settles, so the cause is visible.
+                feelingRow
+                    .padding(.horizontal, 24)
+                    .padding(.top, 22)
+                VStack(alignment: .leading, spacing: 0) {
+                    headlineSection.padding(.top, 12)
+                    mealsSection.padding(.top, 20)
+                }
+                .phaseAnimator([false, true], trigger: headline.kind) { content, dim in
+                    content.opacity(dim && !reduceMotion ? 0.3 : 1)
+                } animation: { dim in
+                    dim ? .easeIn(duration: 0.12) : .easeOut(duration: 0.3)
+                }
             }
             .padding(.bottom, 16)
         }
@@ -70,12 +84,6 @@ struct HomeScreen: View {
             if titleCollapsed { compactBar.transition(.opacity) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .background(alignment: .top) {
-            // The header's lifted paper carries on up behind the status bar.
-            PaperBackground().overlay(Color.lHeaderLift)
-                .frame(height: 0)
-                .ignoresSafeArea(edges: .top)
-        }
         .background(PaperBackground().ignoresSafeArea())
         .onAppear {
             refreshIfNeeded()
@@ -111,68 +119,68 @@ struct HomeScreen: View {
     }
 
     // MARK: - Header
+    // One quiet row: the moon, then "Follicular · Day 10", which opens the Why sheet.
+    // Profile sits on its own in the top corner. Then the gauge, with only the current
+    // phase in color. All on the page's paper; a rule closes it.
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center) {
-                // Context, not the message: the headline below is the largest type on the page.
-                Text("Day \(appState.cycleDay)")
-                    .font(LFont.displayRegular(22))
-                    .foregroundColor(.lInk)
-                    .accessibilityAddTraits(.isHeader)
-                    .background(GeometryReader { g in
-                        Color.clear.preference(key: TitleOffsetKey.self,
-                                               value: g.frame(in: .named("todayScroll")).minY)
-                    })
-                Spacer()
-                // Rarely needed, so quiet: a plain icon, no circle.
-                Button { showSettings = true } label: {
-                    Image(systemName: "person")
-                        .font(.system(size: 18, weight: .light))
-                        .foregroundColor(.lInk3)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, -12)
-                .accessibilityLabel("Profile and settings")
-            }
-
-            // The phase name is the way into the Why sheet; a small chevron is the only hint.
             Button { showWhy = true } label: {
                 HStack(spacing: 8) {
                     MoonIcon(phase: phase.phase, size: 18,
                              litColor: Color.phase(named: phase.name),
                              darkColor: Color.lInk.opacity(0.10))
                     Text(phase.name)
-                        .font(LFont.body(14, weight: .medium))
+                        .font(LFont.body(16, weight: .medium))
                         .foregroundColor(.lInk)
+                    Text("·")
+                        .font(LFont.body(16))
+                        .foregroundColor(.lInk3)
+                    Text("Day \(appState.cycleDay)")
+                        .font(LFont.body(16))
+                        .foregroundColor(.lInk2)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.lInk3)
                 }
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
+                .background(GeometryReader { g in
+                    Color.clear.preference(key: TitleOffsetKey.self,
+                                           value: g.frame(in: .named("todayScroll")).minY)
+                })
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(phase.name) phase, day \(appState.cycleDay) of \(appState.cycleLength)")
             .accessibilityHint("What this phase means")
+            .accessibilityAddTraits(.isHeader)
 
-            CycleGauge(day: appState.cycleDay, length: appState.cycleLength)
-                .padding(.top, 8)
+            CycleGauge(day: appState.cycleDay, length: appState.cycleLength, showLabels: false)
+                .padding(.top, 10)
         }
         .padding(.horizontal, 24)
-        .padding(.top, 8)
-        .padding(.bottom, 16)
-        .background(PaperBackground().overlay(Color.lHeaderLift).ignoresSafeArea(edges: .top))
+        .padding(.top, 36)
+        .padding(.bottom, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .topTrailing) {
+            // Rarely needed, so quiet: a plain icon in the corner, no circle.
+            Button { showSettings = true } label: {
+                Image(systemName: "person")
+                    .font(.system(size: 18, weight: .light))
+                    .foregroundColor(.lInk3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 12)
+            .padding(.top, -4)
+            .accessibilityLabel("Profile and settings")
+        }
         .overlay(alignment: .bottom) { EdgeRule() }
     }
 
     // MARK: - Feeling row and headline focus
     private var headlineSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            feelingRow
-                .padding(.bottom, 8)
-
             Text(headline.headline)
                 .font(LFont.display(36, italic: true))
                 .foregroundColor(.lInk)
@@ -180,11 +188,12 @@ struct HomeScreen: View {
                 .minimumScaleFactor(0.85)
                 .accessibilityAddTraits(.isHeader)
 
+            // A caption, not a paragraph: one line.
             Text(headline.why)
                 .font(LFont.body(14))
                 .foregroundColor(.lInk2)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .padding(.top, 8)
 
             HStack(spacing: 8) {
@@ -324,12 +333,7 @@ struct HomeScreen: View {
     @ViewBuilder
     private var mealsSection: some View {
         if appState.aiEnabled {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Today's recipes")
-                    .font(LFont.body(15, weight: .medium))
-                    .foregroundColor(.lInk)
-                    .accessibilityAddTraits(.isHeader)
-
+            VStack(alignment: .leading, spacing: 0) {
                 Group {
                     if let meals {
                         VStack(spacing: 0) {
@@ -358,58 +362,34 @@ struct HomeScreen: View {
         return parts.count == 2 ? (parts[0], parts[1]) : ("", recipe.time)
     }
 
-    private func isSaved(_ recipe: Recipe) -> Bool {
-        appState.savedRecipes.contains { $0.name == recipe.name }
-    }
-
-    private func toggleSave(_ recipe: Recipe) {
-        if isSaved(recipe) {
-            appState.savedRecipes.removeAll { $0.name == recipe.name }
-        } else {
-            appState.savedRecipes.append(recipe)
-        }
-    }
-
+    /// The meal and the recipe's name; tap for the recipe. Time and saving live on the recipe itself.
     private func mealRow(_ recipe: Recipe) -> some View {
-        let (meal, time) = mealParts(recipe)
-        let saved = isSaved(recipe)
-        return HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 10) {
+        let meal = mealParts(recipe).meal
+        return Button { openRecipe = recipe } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(meal.uppercased())
+                        .font(LFont.mono(11))
+                        .tracking(0.6)
                         .foregroundColor(.lInk2)
-                    Text(time.uppercased())
-                        .foregroundColor(.lInk3)
+                    Text(recipe.name)
+                        .font(LFont.displayRegular(18))
+                        .foregroundColor(.lInk)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(LFont.mono(11))
-                .tracking(0.6)
-                Text(recipe.name)
-                    .font(LFont.displayRegular(17))
-                    .foregroundColor(.lInk)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button { toggleSave(recipe) } label: {
-                Image(systemName: saved ? "bookmark.fill" : "bookmark")
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundColor(saved ? .lPlum : .lInk3)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.lInk3)
             }
-            .buttonStyle(.plain)
-            .padding(.trailing, -10)
-            .accessibilityLabel(saved ? "Remove \(recipe.name) from saved" : "Save \(recipe.name)")
-            .sensoryFeedback(.success, trigger: saved)
+            .padding(16)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .contentShape(Rectangle())
-        .onTapGesture { openRecipe = recipe }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(meal), \(recipe.name), \(time)")
-        .accessibilityAction(named: "View recipe") { openRecipe = recipe }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(meal), \(recipe.name)")
+        .accessibilityHint("Opens the recipe")
     }
 
     /// Placeholder rows while Ona plans the day: the meal names are known, the recipes aren't.
@@ -522,9 +502,9 @@ struct HomeScreen: View {
     // MARK: - Compact title (shown once the large title scrolls away)
     private var compactBar: some View {
         HStack(spacing: 6) {
-            Text("Day \(appState.cycleDay)")
+            Text(phase.name)
                 .font(LFont.body(15, weight: .medium))
-            Text("· \(phase.name)")
+            Text("· Day \(appState.cycleDay)")
                 .font(LFont.body(13))
                 .foregroundColor(.lInk2)
         }
@@ -543,8 +523,8 @@ private struct TitleOffsetKey: PreferenceKey {
 }
 
 // MARK: - Cycle gauge
-/// One tick per day of the cycle. Today is in its phase color, past days are a tint of
-/// theirs, the days ahead are gray. Phase names sit underneath in mono, each as wide as its phase.
+/// One tick per day of the cycle. Today is in its phase color, the rest of its phase a tint,
+/// every other day gray. Phase names sit underneath in mono, each as wide as its phase.
 /// `decorative` lights every day, for the welcome screen.
 /// A straight line along the bottom of its frame, stroked with dashes for a dotted rule.
 /// A quick pen loop around the chosen feeling: a slightly tilted oval whose end overshoots
@@ -673,7 +653,8 @@ struct CycleGauge: View {
         let c = Color.phase(named: cyclePhase(day: d, length: length).name)
         if decorative { return c.opacity(0.75) }
         if d == day { return c }
-        if d < day { return c.opacity(0.32) }
+        // Only the current phase carries color; the rest of the cycle is quiet gray.
+        if cyclePhase(day: d, length: length).name == cyclePhase(day: day, length: length).name { return c.opacity(0.32) }
         return Color.lInk.opacity(0.10)
     }
 }
