@@ -119,11 +119,12 @@ struct HomeScreen: View {
     }
 
     // MARK: - Header
-    // One quiet row: the moon, then "Follicular · Day 10", which opens the Why sheet.
-    // Profile sits on its own in the top corner. Then the gauge, with only the current
-    // phase in color. All on the page's paper; a rule closes it.
+    // One quiet row: the moon, then "Follicular · Day 10", which opens the Why sheet, and the
+    // profile icon at its right edge. Then the gauge, with only the current phase in color.
+    // All on the page's paper; a rule closes it.
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
             Button { showWhy = true } label: {
                 HStack(spacing: 8) {
                     MoonIcon(phase: phase.phase, size: 18,
@@ -154,27 +155,27 @@ struct HomeScreen: View {
             .accessibilityHint("What this phase means")
             .accessibilityAddTraits(.isHeader)
 
+                Spacer(minLength: 8)
+
+                // Rarely needed, so quiet: a plain icon, no circle.
+                Button { showSettings = true } label: {
+                    Image(systemName: "person")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundColor(.lInk3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, -12)
+                .accessibilityLabel("Profile and settings")
+            }
+
             CycleGauge(day: appState.cycleDay, length: appState.cycleLength, showLabels: false)
                 .padding(.top, 10)
         }
         .padding(.horizontal, 24)
-        .padding(.top, 36)
+        .padding(.top, 8)
         .padding(.bottom, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .topTrailing) {
-            // Rarely needed, so quiet: a plain icon in the corner, no circle.
-            Button { showSettings = true } label: {
-                Image(systemName: "person")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundColor(.lInk3)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.trailing, 12)
-            .padding(.top, -4)
-            .accessibilityLabel("Profile and settings")
-        }
         .overlay(alignment: .bottom) { EdgeRule() }
     }
 
