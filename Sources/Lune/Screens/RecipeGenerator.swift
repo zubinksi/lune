@@ -95,10 +95,10 @@ struct RecipeGeneratorSheet: View {
                     .font(LFont.display(26, italic: true))
                     .foregroundColor(.lInk)
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.top, 24)
+                    .padding(.top, 20)
                 buildItAround
 
-                label("Fine-tune").padding(.top, 26)
+                label("Fine-tune").padding(.top, 20)
                 fineTune.padding(.top, 8)
             }
             .padding(.horizontal, 24)
@@ -145,16 +145,16 @@ struct RecipeGeneratorSheet: View {
     }
 
     // MARK: Build it around
-    // Each benefit: its name and nutrient, then its foods as small image tiles that scroll
+    // Each benefit: its name and nutrient, then its foods as one-line pills that scroll
     // sideways to the sheet's edge. Today's focus comes first, marked "Today".
     private var buildItAround: some View {
         let rows = self.rows
         let shown = Set(rows.flatMap { $0.foods.map(\.name) })
         let extra = include.filter { !shown.contains($0) }
         let headlineKind = guide.headline(forMood: appState.dailyLog.mood).kind
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 8) {
             ForEach(rows) { row in
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(row.focus.rowTitle)
                             .font(LFont.body(14.5, weight: .medium))
@@ -200,42 +200,36 @@ struct RecipeGeneratorSheet: View {
                 }
             }
         }
-        .padding(.top, 14)
+        .padding(.top, 10)
         .sensoryFeedback(.selection, trigger: include)
     }
 
-    /// A small version of Today's food tile: name top left, the food's image bleeding off the
-    /// corner, a plum + that turns into a tick; picked tiles fill plum.
+    /// A one-line pill: a small cut-out of the food, its name, and a + that turns into a tick.
+    /// Picked pills fill plum. Kept small so three rows read as choices, not a gallery.
     private func foodTile(_ food: GuideFood) -> some View {
         let on = isPicked(food.name)
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return Button { togglePick(food.name) } label: {
-            ZStack(alignment: .topLeading) {
-                if on { Color.lPlum } else { PaperBackground(phase: phase.name) }
-                FoodImage(name: food.name, fallbackKind: food.icon, size: 62)
-                    .shadow(color: Color(hex: "231F1B").opacity(on ? 0.35 : 0.22), radius: 3, x: 0, y: 3)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .offset(x: 11, y: 12)
+            HStack(spacing: 6) {
+                FoodImage(name: food.name, fallbackKind: food.icon, size: 26)
+                    .frame(width: 26, height: 26)
                 Text(food.name)
-                    .font(LFont.body(11.5, weight: .medium))
+                    .font(LFont.body(13, weight: .medium))
                     .foregroundColor(on ? .lOnPlum : .lInk)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: 56, alignment: .leading)
-                    .padding(.top, 7)
-                    .padding(.leading, 8)
-                Circle()
-                    .fill(on ? Color.lOnPlum : Color.lPlum)
-                    .frame(width: 16, height: 16)
-                    .overlay(Image(systemName: on ? "checkmark" : "plus")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundColor(on ? .lPlum : .lOnPlum))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                    .padding(6)
+                    .lineLimit(1)
+                    .fixedSize()
+                Image(systemName: on ? "checkmark" : "plus")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(on ? .lOnPlum : Color.lInk3)
             }
-            .frame(width: 72, height: 80)
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(on ? Color.lPlumEdge : Color.phase(named: phase.name).opacity(0.16), lineWidth: 1))
+            .padding(.leading, 6)
+            .padding(.trailing, 12)
+            .frame(height: 36)
+            .background {
+                if on { Capsule().fill(Color.lPlum) } else { PaperBackground(phase: phase.name).clipShape(Capsule()) }
+            }
+            .overlay(Capsule().strokeBorder(on ? Color.lPlumEdge : Color.phase(named: phase.name).opacity(0.16), lineWidth: 1))
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
         }
         .buttonStyle(ScaleButtonStyle())
         .accessibilityLabel(food.name)
