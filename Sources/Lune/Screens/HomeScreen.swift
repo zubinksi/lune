@@ -4,7 +4,7 @@ import SwiftUI
 // The phase guide. A header, a step lighter than the page, with the day, the phase and a cycle gauge;
 // the mood check-in; a headline focus chosen by mood; three focus foods as tiles on the phase's
 // band paper; then today's breakfast, lunch and dinner built around them, made ahead so they're
-// there on open. Tapping a tile picks it; "Make something else" (or "with N") opens the
+// there on open. Tapping a tile picks it; "Find a recipe" (or "with N") opens the
 // generator, where the phase's benefits live as food pills, with the picks. No tab bar: profile sits top right, saved recipes beside the main button.
 struct HomeScreen: View {
     @EnvironmentObject var appState: AppState
@@ -441,7 +441,7 @@ struct HomeScreen: View {
             Button {
                 generator = GeneratorLaunch(include: picks)
             } label: {
-                Text(picks.isEmpty ? "Make something else" : "Make something with \(picks.count)")
+                Text(picks.isEmpty ? "Find a recipe" : "Find a recipe with \(picks.count)")
                     .font(LFont.body(15, weight: .medium))
                     .foregroundColor(.lOnPlum)
                     .lineLimit(1)
@@ -452,8 +452,8 @@ struct HomeScreen: View {
                     .contentTransition(.numericText())
             }
             .buttonStyle(ScaleButtonStyle())
-            .accessibilityLabel(picks.isEmpty ? "Make something else"
-                                : "Make something with \(picks.joined(separator: ", ").lowercased())")
+            .accessibilityLabel(picks.isEmpty ? "Find a recipe"
+                                : "Find a recipe with \(picks.joined(separator: ", ").lowercased())")
 
             Button { showSavedRecipes = true } label: {
                 Image(systemName: "bookmark")

@@ -1,7 +1,7 @@
 import SwiftUI
 
-// MARK: - Make something else
-// Opened from Today's "Make something else", always at full height. Pick foods from the phase's benefits (today's
+// MARK: - Find a recipe
+// Opened from Today's "Find a recipe", always at full height. Pick foods from the phase's benefits (today's
 // focus first, then cravings, bloating and so on), a meal, what's in the kitchen and a note,
 // and Ona builds three ideas around them. Tiles picked on Today arrive already selected.
 struct RecipeGeneratorSheet: View {
@@ -117,7 +117,7 @@ struct RecipeGeneratorSheet: View {
 
     private var header: some View {
         HStack {
-            Text("Make something else")
+            Text("Find a recipe")
                 .font(LFont.displayRegular(30))
                 .foregroundColor(.lInk)
                 .accessibilityAddTraits(.isHeader)
