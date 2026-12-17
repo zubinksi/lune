@@ -1,539 +1,665 @@
 import SwiftUI
 
-// MARK: - Home Screen
+// MARK: - Today
+// The phase guide. A header, a step lighter than the page, with the day, the phase and a cycle gauge;
+// the mood check-in; a headline focus chosen by mood; three focus foods as tiles on the phase's
+// band paper; then today's breakfast, lunch and dinner built around them, made ahead so they're
+// there on open. Tapping a tile picks it; "Find a recipe" (or "with N") opens the
+// generator, where the phase's benefits live as food pills, with the picks. No tab bar: profile sits top right, saved recipes beside the main button.
 struct HomeScreen: View {
     @EnvironmentObject var appState: AppState
 
     @State private var showSettings = false
     @State private var showSavedRecipes = false
-    @State private var showTellOna = false
-    @State private var homecraving = ""
-    @FocusState private var cravingFocused: Bool
+    @State private var showGrocery = false
+    @State private var showWhy = false
+    @State private var openRecipe: Recipe? = nil
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var picks: [String] = []
+    @State private var generator: GeneratorLaunch? = nil
+    @State private var titleCollapsed = false
+
+    struct GeneratorLaunch: Identifiable {
+        let id = UUID()
+        let include: [String]
+    }
+
+    private let moods = ["Steady", "Tender", "Tired", "Bloated"]
 
     private var phase: CyclePhaseInfo { appState.phaseInfo }
-    private var isComposed: Bool { !appState.dailyNourishment.isEmpty }
+    private var guide: PhaseGuide { appState.phaseGuide }
+    private var diet: [String] { appState.profile.diet }
+    private var headline: NutritionFocus { guide.headline(forMood: appState.dailyLog.mood) }
+    private var heroFoods: [GuideFood] { headline.foods(for: diet) }
 
-    private var hasProxy: Bool { !ProxyConfig.proxyURL.contains("your-subdomain") }
-    private var hasAPIKey: Bool { !(UserDefaults.standard.string(forKey: "anthropicAPIKey") ?? "").isEmpty }
-    private var aiEnabled: Bool { hasProxy || hasAPIKey }
+    /// Today's breakfast, lunch and dinner for the current focus, once made.
+    private var meals: [Recipe]? { appState.todayMeals[appState.todayMealsKey] }
 
     private func refreshIfNeeded() {
         guard appState.profile.healthKitConnected else { return }
         Task { await appState.loadCycleData() }
     }
 
+    private func isPicked(_ name: String) -> Bool { picks.contains(name) }
+
+    private func togglePick(_ name: String) {
+        withAnimation(.easeInOut(duration: 0.15)) {
+            if isPicked(name) { picks.removeAll { $0 == name } } else { picks.append(name) }
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                topBar
-                greetingHeader
-                Spacer().frame(height: 32)
-
-                if isComposed {
-                    composedFromSection
-                    Spacer().frame(height: 16)
-                    if !appState.dailySummary.isEmpty {
-                        onaReadCard
-                        Spacer().frame(height: 24)
-                    }
-                } else {
-                    timeline
-                    Spacer().frame(height: 8)
-                    if aiEnabled { composeCTA }
-                    Spacer().frame(height: 24)
+                header
+                // The check-in opens the day's plan: no divider below it, so it reads as
+                // steering what follows. When the feeling changes the focus, the plan dips
+                // and settles, so the cause is visible.
+                feelingRow
+                    .padding(.horizontal, 24)
+                    .padding(.top, 22)
+                VStack(alignment: .leading, spacing: 0) {
+                    headlineSection.padding(.top, 34)
+                    mealsSection.padding(.top, 20)
                 }
-
-                recipesSection
-                Spacer().frame(height: 32)
+                .phaseAnimator([false, true], trigger: headline.kind) { content, dim in
+                    content.opacity(dim && !reduceMotion ? 0.3 : 1)
+                } animation: { dim in
+                    dim ? .easeIn(duration: 0.12) : .easeOut(duration: 0.3)
+                }
+            }
+            .padding(.bottom, 16)
+        }
+        // Today fits on one screen: it stays put, and only scrolls where it doesn't fit (small phones, large text).
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+        .coordinateSpace(name: "todayScroll")
+        .onPreferenceChange(TitleOffsetKey.self) { y in
+            let collapsed = y < -30
+            if collapsed != titleCollapsed {
+                withAnimation(.easeOut(duration: 0.15)) { titleCollapsed = collapsed }
             }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            tabBar
-                .background(Color.lCream.ignoresSafeArea(edges: .bottom))
-                .ignoresSafeArea(.keyboard, edges: .bottom)
+        .overlay(alignment: .top) {
+            if titleCollapsed { compactBar.transition(.opacity) }
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .background(PaperBackground().ignoresSafeArea())
         .onAppear {
             refreshIfNeeded()
-            if appState.dailyLog.mood != nil && appState.dailyNourishment.isEmpty {
-                Task { await appState.loadDailyNourishment() }
-            }
         }
+        // Make today's meals for this focus: on open, when the mood changes the focus,
+        // and when the app comes back to the front (possibly on a new day).
+        .task(id: appState.todayMealsKey) { await appState.loadTodayMeals() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await appState.loadTodayMeals() } }
+        }
+        .sheet(item: $openRecipe) { recipe in
+            RecipeDetailView(recipe: recipe, currentPhase: phase.name)
+                .environmentObject(appState)
+        }
+        .sensoryFeedback(.selection, trigger: appState.dailyLog.mood)
+        .sensoryFeedback(.selection, trigger: picks)
+        .sensoryFeedback(.impact(weight: .light), trigger: generator?.id)
         .sheet(isPresented: $showSavedRecipes) {
             SavedRecipesLibrarySheet().environmentObject(appState)
         }
         .sheet(isPresented: $showSettings) {
             SettingsScreen().environmentObject(appState)
         }
-        .sheet(isPresented: $showTellOna) {
-            TellOnaSheet().environmentObject(appState)
+        .sheet(isPresented: $showGrocery) {
+            GroceryListSheet().environmentObject(appState)
+        }
+        .sheet(isPresented: $showWhy) {
+            WhySheet().environmentObject(appState)
+        }
+        .sheet(item: $generator) { launch in
+            RecipeGeneratorSheet(include: launch.include).environmentObject(appState)
         }
     }
 
-    // MARK: - Top bar
-    var topBar: some View {
-        HStack(spacing: 6) {
-            Text(appState.currentSeason().uppercased())
-                .font(LFont.mono(10))
-                .tracking(1.2)
-                .foregroundColor(.lInk3)
-            Text("MENU")
-                .font(LFont.mono(10))
-                .tracking(1.2)
-                .foregroundColor(.lInk3)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24)
-        .padding(.top, 14)
-        .padding(.bottom, 4)
-    }
-
-    // MARK: - Greeting
-    var greetingHeader: some View {
+    // MARK: - Header
+    // One line: the moon, the phase name and the day, which together open the phase sheet,
+    // with the profile icon at the row's right edge. Then the gauge, with only the current phase
+    // in color. All on the page's paper; a rule closes it.
+    private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(greetingLine)
-                .font(LFont.display(38))
-                .foregroundColor(.lInk)
-            let name = appState.profile.name
-            if !name.isEmpty {
-                Text(name + ".")
-                    .font(LFont.display(38, italic: true))
-                    .foregroundColor(.lInk)
+            HStack(spacing: 0) {
+            Button { showWhy = true } label: {
+                HStack(spacing: 7) {
+                    MoonIcon(phase: phase.phase, size: 18,
+                             litColor: Color.phase(named: phase.name),
+                             darkColor: Color.lInk.opacity(0.10))
+                        .padding(.trailing, 1)
+                    Text(phase.name)
+                        .font(LFont.body(16, weight: .medium))
+                        .foregroundColor(.lInk)
+                    Text("·")
+                        .font(LFont.body(16))
+                        .foregroundColor(.lInk3)
+                    Text("Day \(appState.cycleDay)")
+                        .font(LFont.body(16))
+                        .foregroundColor(.lInk2)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(.lInk3)
+                }
+                .lineLimit(1)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .background(GeometryReader { g in
+                    Color.clear.preference(key: TitleOffsetKey.self,
+                                           value: g.frame(in: .named("todayScroll")).minY)
+                })
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(phase.name) phase, day \(appState.cycleDay) of \(appState.cycleLength)")
+            .accessibilityHint("What this phase means")
+            .accessibilityAddTraits(.isHeader)
+
+                Spacer(minLength: 8)
+
+                // Rarely needed, so quiet: a plain icon, no circle.
+                Button { showSettings = true } label: {
+                    Image(systemName: "person")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundColor(.lInk3)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, -12)
+                .accessibilityLabel("Profile and settings")
+            }
+
+            CycleGauge(day: appState.cycleDay, length: appState.cycleLength, showLabels: false)
+                .padding(.top, 10)
         }
         .padding(.horizontal, 24)
         .padding(.top, 2)
+        .padding(.bottom, 18)
+        .overlay(alignment: .bottom) { EdgeRule() }
     }
 
-    private var greetingLine: String {
-        let h = Calendar.current.component(.hour, from: Date())
-        switch h {
-        case 0..<12: return "Good morning,"
-        case 12..<17: return "Good afternoon,"
-        default:     return "Good evening,"
-        }
-    }
-
-    // MARK: - Timeline feed
-    var timeline: some View {
+    // MARK: - Feeling row and headline focus
+    private var headlineSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            moodRow
-            phaseRow
-            cravingRow
-        }
-    }
-
-    // MARK: MOOD row
-    var moodRow: some View {
-        HStack(alignment: .top, spacing: 0) {
-            threadColumn(dot: Color.lPlum, isLast: false)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Eyebrow("Mood")
-                if let mood = appState.dailyLog.mood {
-                    HStack(spacing: 8) {
-                        Text(mood)
-                            .font(LFont.display(22))
-                            .foregroundColor(.lInk)
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.18)) { appState.dailyLog.mood = nil }
-                        } label: {
-                            Text("edit")
-                                .font(LFont.body(12))
-                                .foregroundColor(.lInk3)
-                        }
-                    }
-                    Text(moodSubtext(mood))
-                        .font(LFont.body(13))
-                        .italic()
-                        .foregroundColor(.lInk2)
-                } else {
-                    Text("How are you feeling today?")
-                        .font(LFont.display(22, italic: true))
-                        .foregroundColor(.lInk2)
-                    Spacer().frame(height: 6)
-                    HStack(spacing: 8) {
-                        ForEach(["Steady", "Tender", "Tired", "Bloated"], id: \.self) { m in
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.18)) { appState.dailyLog.mood = m }
-                            } label: {
-                                Text(m)
-                                    .font(LFont.body(12))
-                                    .foregroundColor(.lInk)
-                                    .padding(.horizontal, 12)
-                                    .frame(height: 34)
-                                    .background(Color.lPaper)
-                                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                        .stroke(Color.lRule, lineWidth: 1))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            .padding(.leading, 16)
-            .padding(.bottom, 24)
-
-        }
-        .animation(.easeInOut(duration: 0.18), value: appState.dailyLog.mood)
-    }
-
-    // MARK: PHASE row
-    var phaseRow: some View {
-        HStack(alignment: .top, spacing: 0) {
-            threadColumn(dot: Color.lTerracotta, isLast: false)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Eyebrow("Phase")
-                HStack(spacing: 10) {
-                    Text("\(phase.name) · Day \(appState.cycleDay) of \(appState.cycleLength)")
-                        .font(LFont.display(22))
-                        .foregroundColor(.lInk)
-                    MoonIcon(
-                        phase: phase.phase,
-                        size: 22,
-                        litColor: .lPlumDeep,
-                        darkColor: Color(red: 42/255, green: 37/255, blue: 32/255).opacity(0.07)
-                    )
-                }
-                if let tagline = phaseTaglines[phase.name] {
-                    Text(tagline)
-                        .font(LFont.body(13))
-                        .foregroundColor(.lInk3)
-                }
-            }
-            .padding(.leading, 16)
-            .padding(.bottom, 24)
-        }
-    }
-
-    // MARK: CRAVING row
-    var cravingRow: some View {
-        HStack(alignment: .top, spacing: 0) {
-            threadColumn(dot: Color(hex: "c9a85c"), isLast: true)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Eyebrow("Notes")
-                HStack(spacing: 6) {
-                    if homecraving.isEmpty {
-                        Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(.lInk3)
-                    }
-                    TextField(text: $homecraving) {
-                        Text("Cravings, on hand ingredients, etc.")
-                            .font(LFont.display(20, italic: true))
-                            .foregroundColor(.lInk3)
-                    }
-                    .font(LFont.display(20, italic: true))
-                    .foregroundColor(.lInk)
-                    .focused($cravingFocused)
-                    .autocorrectionDisabled()
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(Color.lCream)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .foregroundColor(cravingFocused ? Color.lPlum.opacity(0.4) : Color(hex: "c9a85c").opacity(0.35)))
-            }
-            .padding(.leading, 16)
-            .padding(.bottom, 8)
-            .padding(.trailing, 24)
-        }
-    }
-
-    // MARK: - Thread column (dot + connecting line)
-    @ViewBuilder
-    private func threadColumn(dot: Color, isLast: Bool) -> some View {
-        VStack(spacing: 0) {
-            Circle()
-                .fill(dot)
-                .frame(width: 8, height: 8)
-                .padding(.top, 5)
-            if !isLast {
-                Rectangle()
-                    .fill(Color.lInk.opacity(0.1))
-                    .frame(width: 1)
-                    .frame(maxHeight: .infinity)
-            }
-        }
-        .frame(width: 8)
-        .padding(.leading, 24)
-    }
-
-    // MARK: - Compose CTA (end of timeline)
-    var composeCTA: some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                ZStack {
-                    Circle()
-                        .stroke(Color.lInk.opacity(0.15), lineWidth: 1)
-                        .frame(width: 12, height: 12)
-                    Image(systemName: "plus")
-                        .font(.system(size: 7, weight: .bold))
-                        .foregroundColor(.lInk3)
-                }
-                .padding(.top, 2)
-            }
-            .frame(width: 12)
-            .padding(.leading, 21)
-
-            VStack(alignment: .leading, spacing: 10) {
-                Eyebrow("Ready when you are")
-                    .padding(.top, 1)
-
-                Button {
-                    cravingFocused = false
-                    Task { await appState.loadDailyNourishment(craving: homecraving) }
-                } label: {
-                    Text("Compose today's meals")
-                        .font(LFont.body(15, weight: .medium))
-                        .foregroundColor(.lCream)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(Color.lPlum)
-                        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                }
-
-                Text(appState.dailyLog.mood == nil
-                    ? "Pick a mood — add a note first, if you like."
-                    : "Add a note if you like, then compose.")
-                    .font(LFont.body(12))
-                    .foregroundColor(.lInk3)
-                    .italic()
-            }
-            .padding(.leading, 14)
-            .padding(.trailing, 24)
-        }
-    }
-
-    // MARK: - Composed from section
-    var composedFromSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("COMPOSED FROM")
-                    .font(LFont.mono(9.5))
-                    .tracking(1.2)
-                    .foregroundColor(.lInk3)
-                Spacer()
-                Button { appState.clearNourishmentCache() } label: {
-                    Text("TAP TO ADJUST")
-                        .font(LFont.mono(9.5))
-                        .tracking(1.2)
-                        .foregroundColor(.lInk3)
-                }
-            }
-
-            FlowLayout(spacing: 8) {
-                if let mood = appState.dailyLog.mood {
-                    composedChip(dot: .lPlum, label: mood, editable: true) {
-                        appState.clearNourishmentCache()
-                        withAnimation { appState.dailyLog.mood = nil }
-                    }
-                }
-                composedChip(dot: .lTerracotta,
-                    label: "\(phase.name) · \(appState.cycleDay)/\(appState.cycleLength)",
-                    editable: false) {}
-                composedChip(dot: .lSage, label: appState.currentSeason().capitalized, editable: false) {}
-                composedChip(dot: .lTerracottaDeep, label: "Diet & Palate", editable: true) {
-                    showSettings = true
-                }
-                if !homecraving.isEmpty {
-                    composedChip(dot: Color(hex: "c9a85c"), label: "\u{201C}\(homecraving)\u{201D}", editable: true) {
-                        homecraving = ""
-                        appState.clearNourishmentCache()
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 24)
-    }
-
-    private func composedChip(dot: Color, label: String, editable: Bool, onEdit: @escaping () -> Void) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(dot).frame(width: 6, height: 6)
-            Text(label)
-                .font(LFont.body(13))
+            Text(headline.headline)
+                .font(LFont.display(36, italic: true))
                 .foregroundColor(.lInk)
-            if editable {
-                Button(action: onEdit) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(.lInk3)
-                }
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color.lCream)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(Color.lInk.opacity(0.08), lineWidth: 1))
-    }
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .accessibilityAddTraits(.isHeader)
 
-    // MARK: - Ona's Read for Today
-    var onaReadCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+            // A caption, not a paragraph: one line.
+            Text(headline.why)
+                .font(LFont.body(14))
+                .foregroundColor(.lInk2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .padding(.top, 8)
+
             HStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(Color.lInk)
-                        .frame(width: 22, height: 22)
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(.white)
+                ForEach(heroFoods, id: \.self) { food in
+                    foodTile(food)
                 }
-                Text("ONA'S READ FOR TODAY")
-                    .font(LFont.mono(9.5))
-                    .tracking(1.2)
-                    .foregroundColor(.lInk3)
             }
-            Text(appState.dailySummary)
-                .font(LFont.display(20, italic: true))
-                .foregroundColor(.lInk)
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 16)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.lPaper)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .stroke(Color.lRule, lineWidth: 1))
         .padding(.horizontal, 24)
+        .animation(.easeInOut(duration: 0.2), value: headline.kind)
     }
 
-    // MARK: - Recipes section
-    var recipesSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Today's meals")
-                    .font(LFont.display(22))
-                    .foregroundColor(.lInk)
-                Spacer()
-                Group {
-                    if appState.nourishmentLoading {
-                        Text("LOADING")
-                            .foregroundColor(.lInk3)
-                    } else if isComposed {
-                        Text("COMPOSED")
-                            .foregroundColor(.lPlum)
+    /// Today's mood; steady until changed. The daily log clears each day.
+    private var mood: String { appState.dailyLog.mood ?? "Steady" }
+
+    // The daily check-in. All four moods stay on one line and never collapse; the current
+    // one is medium ink with a dotted underline, the others secondary text. Until she answers,
+    // the line asks "How are you feeling?" with steady preselected (the page below is already
+    // steady's); after her first tap it reads "Feeling", so the answer registers without
+    // anything moving. If 14pt doesn't fit (smaller phones), the line drops to 13pt.
+    private var feelingRow: some View {
+        // Room between the words so the pen loop clears its neighbors; tighter steps
+        // for the longer "How are you feeling?" and smaller phones, always on one line.
+        ViewThatFits(in: .horizontal) {
+            feelingLine(size: 14, gap: 8)
+            feelingLine(size: 13, gap: 8)
+            feelingLine(size: 13, gap: 6)
+            feelingLine(size: 13, gap: 4)
+        }
+        .frame(height: 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func feelingLine(size: CGFloat, gap: CGFloat) -> some View {
+        let asked = appState.dailyLog.mood == nil
+        return HStack(spacing: 0) {
+            Text(asked ? "How are you feeling?" : "Feeling")
+                .font(LFont.body(size))
+                .foregroundColor(.lInk2)
+                .padding(.trailing, 4)
+                .fixedSize()
+
+            ForEach(moods, id: \.self) { m in
+                let current = m == mood
+                Button { setMood(m) } label: {
+                    Text(m.lowercased())
+                        .font(LFont.body(size, weight: current ? .medium : .regular))
+                        .foregroundColor(current ? .lInk : .lInk3)
+                        // A pen loop around the word, drawn outside its frame so the row keeps its width.
+                        .overlay {
+                            if current {
+                                PenCircle()
+                                    .padding(.horizontal, -6)
+                                    .padding(.vertical, -5)
+                            }
+                        }
+                        .fixedSize()
+                        .padding(.horizontal, gap)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Feeling \(m.lowercased())")
+                .accessibilityAddTraits(current && !asked ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(asked ? "How are you feeling today?" : "Feeling")
+    }
+
+    private func setMood(_ m: String) {
+        let before = headline.kind
+        withAnimation(.easeOut(duration: 0.2)) {
+            appState.dailyLog.mood = m
+            if headline.kind != before { picks = [] }   // a new headline, new foods
+        }
+    }
+
+    // MARK: - Focus tiles
+    // The illustration is the hero: large, anchored bottom-right and bleeding off the
+    // tile's edges, on a wash of the phase's band paper so the warm print reads against it.
+    private func foodTile(_ food: GuideFood) -> some View {
+        let on = isPicked(food.name)
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return Button { togglePick(food.name) } label: {
+            Text(food.name)
+                .font(LFont.body(14, weight: .medium))
+                .foregroundColor(on ? .lOnPlum : .lInk)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
+                .background(alignment: .bottomTrailing) {
+                    FoodImage(name: food.name, fallbackKind: food.icon, size: 104)
+                        .shadow(color: Color(hex: "231F1B").opacity(on ? 0.35 : 0.22), radius: 5, x: 0, y: 5)
+                        .offset(x: 18, y: 20)
+                }
+                .background {
+                    if on {
+                        Color.lPlum
                     } else {
-                        Text("AWAITING")
-                            .foregroundColor(.lInk3)
+                        PaperBackground(phase: phase.name)
                     }
                 }
-                .font(LFont.mono(9.5))
-                .tracking(1.2)
+                .clipShape(shape)
+                .overlay {
+                    if on {
+                        shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 2)
+                            .overlay(shape.strokeBorder(Color.lPlumEdge, lineWidth: 1))
+                    } else {
+                        shape.strokeBorder(Color.lHighlight, lineWidth: 2)
+                            .overlay(shape.strokeBorder(Color.phase(named: phase.name).opacity(0.16), lineWidth: 1))
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    Image(systemName: on ? "checkmark" : "plus")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(on ? .lPlum : .lOnPlum)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(on ? Color.lOnPlum : Color.lPlum))
+                        .padding(9)
+                }
+            .contentShape(shape)
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel(food.name)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint(on ? "Remove from your recipe" : "Add to your recipe")
+    }
+
+    // MARK: - Today's recipes
+    // Breakfast, lunch and dinner built around the hero foods, in one card. No images:
+    // the tiles above carry the illustrations. Tap a row for the recipe; the bookmark saves it.
+    @ViewBuilder
+    private var mealsSection: some View {
+        if appState.aiEnabled {
+            VStack(alignment: .leading, spacing: 0) {
+                Group {
+                    if let meals {
+                        VStack(spacing: 0) {
+                            ForEach(Array(meals.enumerated()), id: \.element.id) { i, recipe in
+                                if i > 0 { EdgeRule() }
+                                mealRow(recipe)
+                            }
+                        }
+                        .transition(.opacity)
+                    } else if appState.todayMealsFailed.contains(appState.todayMealsKey) {
+                        mealsFailed
+                    } else {
+                        mealsLoading
+                    }
+                }
+                .surface(radius: 18)
             }
             .padding(.horizontal, 24)
+            .animation(.easeInOut(duration: 0.25), value: meals?.map(\.id))
+        }
+    }
 
-            Spacer().frame(height: 16)
+    /// "Breakfast · 10 min" → ("Breakfast", "10 min").
+    private func mealParts(_ recipe: Recipe) -> (meal: String, time: String) {
+        let parts = recipe.time.components(separatedBy: " · ")
+        return parts.count == 2 ? (parts[0], parts[1]) : ("", recipe.time)
+    }
 
-            if appState.nourishmentLoading && appState.dailyNourishment.isEmpty {
-                HStack(spacing: 12) {
-                    SpinnerView()
-                    Text("Composing your meals…")
-                        .font(LFont.body(14))
-                        .italic()
+    /// The meal and the recipe's name; tap for the recipe. Time and saving live on the recipe itself.
+    private func mealRow(_ recipe: Recipe) -> some View {
+        let meal = mealParts(recipe).meal
+        return Button { openRecipe = recipe } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(meal.uppercased())
+                        .font(LFont.mono(11))
+                        .tracking(0.6)
                         .foregroundColor(.lInk2)
+                    Text(recipe.name)
+                        .font(LFont.displayRegular(18))
+                        .foregroundColor(.lInk)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-                .cardStyle()
-                .padding(.horizontal, 24)
-            } else if let err = appState.nourishmentError {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Couldn't compose meals")
-                        .font(LFont.body(13, weight: .medium))
-                        .foregroundColor(.lRed)
-                    Text(err)
-                        .font(LFont.body(12))
-                        .foregroundColor(.lRed.opacity(0.7))
-                        .lineSpacing(2)
-                    Button {
-                        appState.nourishmentError = nil
-                        Task { await appState.loadDailyNourishment(craving: homecraving) }
-                    } label: {
-                        Text("Try again")
-                            .font(LFont.body(12.5, weight: .medium))
-                            .foregroundColor(.lPlum)
-                    }
-                    .padding(.top, 2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-                .cardStyle()
-                .padding(.horizontal, 24)
-            } else if !appState.dailyNourishment.isEmpty {
-                recipeListCard(appState.dailyNourishment)
-            } else if !aiEnabled {
-                recipeListCard(defaultRecipes[phase.name] ?? [])
-            }
-        }
-    }
 
-    private func recipeListCard(_ recipes: [Recipe]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(recipes.enumerated()), id: \.element.id) { i, recipe in
-                NourishmentListRow(recipe: recipe, currentPhase: phase.name)
-                if i < recipes.count - 1 {
-                    Divider()
-                        .background(Color.lRule)
-                        .padding(.leading, 76)
-                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.lInk3)
             }
-        }
-        .background(Color.lPaper)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .stroke(Color.lRule, lineWidth: 1))
-        .padding(.horizontal, 24)
-    }
-
-    // MARK: - Tab bar
-    var tabBar: some View {
-        HStack(spacing: 0) {
-            tabBarItem(icon: "sun.horizon", label: "TODAY", active: true) {}
-            tabBarItem(icon: "bookmark", label: "SAVED", active: false) { showSavedRecipes = true }
-            tabBarItem(icon: "person", label: "YOU", active: false) { showSettings = true }
-        }
-        .background(Color.lCream.overlay(
-            Rectangle().fill(Color.lRule.opacity(0.5)).frame(height: 0.5), alignment: .top))
-    }
-
-    private func tabBarItem(icon: String, label: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: active ? .light : .ultraLight))
-                    .foregroundColor(active ? .lInk : .lInk3)
-                Text(label)
-                    .font(LFont.mono(9))
-                    .tracking(1.2)
-                    .foregroundColor(active ? .lInk : .lInk3)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 60)
+            .padding(16)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(meal), \(recipe.name)")
+        .accessibilityHint("Opens the recipe")
     }
 
-    // MARK: - Helpers
-    private func moodSubtext(_ mood: String) -> String {
-        switch mood {
-        case "Bloated":  return "Lighter today — fennel and ginger."
-        case "Tired":    return "Iron and slow carbs to carry you through."
-        case "Tender":   return "Warming and easy on the system."
-        case "Steady":   return "On course — staying \(phase.name.lowercased())-aligned."
-        case "Bright":   return "Riding the wave beautifully."
-        default:         return ""
+    /// Placeholder rows while Ona plans the day: the meal names are known, the recipes aren't.
+    private var mealsLoading: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(["Breakfast", "Lunch", "Dinner"].enumerated()), id: \.offset) { i, meal in
+                if i > 0 { EdgeRule() }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(meal.uppercased())
+                        .font(LFont.mono(11))
+                        .tracking(0.6)
+                        .foregroundColor(.lInk3)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color.lInk.opacity(0.07))
+                        .frame(width: ([190, 230, 170] as [CGFloat])[i], height: 16)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+            }
+        }
+        .phaseAnimator([0.55, 1.0]) { content, o in content.opacity(o) } animation: { _ in .easeInOut(duration: 0.9) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ona is planning today's recipes")
+    }
+
+    private var mealsFailed: some View {
+        HStack(spacing: 12) {
+            Text("Ona couldn't plan today's recipes just now.")
+                .font(LFont.body(14))
+                .foregroundColor(.lInk2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Try again") {
+                Task { await appState.loadTodayMeals(retry: true) }
+            }
+            .font(LFont.body(14, weight: .medium))
+            .foregroundColor(.lPlum)
+            .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Bottom bar: the main action, and saved recipes beside it
+    private var bottomBar: some View {
+        let saved = appState.savedRecipes.count
+        return HStack(spacing: 10) {
+            Button {
+                generator = GeneratorLaunch(include: picks)
+            } label: {
+                Text(picks.isEmpty ? "Find a recipe" : "Find a recipe with \(picks.count)")
+                    .font(LFont.body(15, weight: .medium))
+                    .foregroundColor(.lOnPlum)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .raisedPlum(Capsule())
+                    .contentTransition(.numericText())
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .accessibilityLabel(picks.isEmpty ? "Find a recipe"
+                                : "Find a recipe with \(picks.joined(separator: ", ").lowercased())")
+
+            Button { showSavedRecipes = true } label: {
+                Image(systemName: "bookmark")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundColor(.lInk)
+                    .frame(width: 54, height: 54)
+                    .raised(Circle())
+                    .overlay(alignment: .topTrailing) {
+                        if saved > 0 {
+                            Text("\(saved)")
+                                .font(LFont.mono(10, weight: .medium))
+                                .foregroundColor(.lCream)
+                                .padding(.horizontal, 5)
+                                .frame(minWidth: 18, minHeight: 18)
+                                .background(Capsule().fill(Color.lInk))
+                                .offset(x: 3, y: -3)
+                        }
+                    }
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .accessibilityLabel(saved == 0 ? "Saved recipes" : "Saved recipes, \(saved)")
+
+            Button { showGrocery = true } label: {
+                Image(systemName: "cart")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundColor(.lInk)
+                    .frame(width: 54, height: 54)
+                    .raised(Circle())
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .accessibilityLabel("Grocery list")
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+        .padding(.bottom, 8)
+        .background {
+            // Paper that fades in over the content scrolling beneath it.
+            PaperBackground()
+                .ignoresSafeArea(edges: .bottom)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
+                                             .init(color: .black, location: 0.22)],
+                                     startPoint: .top, endPoint: .bottom))
         }
     }
 
+    // MARK: - Compact title (shown once the large title scrolls away)
+    private var compactBar: some View {
+        HStack(spacing: 6) {
+            Text(phase.name)
+                .font(LFont.body(15, weight: .medium))
+            Text("· Day \(appState.cycleDay)")
+                .font(LFont.body(13))
+                .foregroundColor(.lInk2)
+        }
+        .foregroundColor(.lInk)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(.bar, ignoresSafeAreaEdges: .top)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Color.lRule).frame(height: 0.5)
+        }
+    }
+}
+
+private struct TitleOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+// MARK: - Cycle gauge
+/// One tick per day of the cycle. Today is in its phase color, the rest of its phase a tint,
+/// every other day gray. Phase names sit underneath in mono, each as wide as its phase.
+/// `decorative` lights every day, for the welcome screen.
+/// A straight line along the bottom of its frame, stroked with dashes for a dotted rule.
+/// A quick pen loop around the chosen feeling: a slightly tilted oval whose end overshoots
+/// its start, as a hand would draw it. Draws itself on when it appears.
+private struct PenCircle: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drawn: CGFloat = 0
+
+    var body: some View {
+        PenLoop()
+            .trim(from: 0, to: drawn)
+            .stroke(Color.lInk2, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear {
+                if reduceMotion { drawn = 1 }
+                else { withAnimation(.easeOut(duration: 0.4)) { drawn = 1 } }
+            }
+    }
+}
+
+private struct PenLoop: Shape {
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let rx = rect.width / 2, ry = rect.height / 2
+        let tilt: CGFloat = -0.05                 // a touch off level
+        let start: CGFloat = -2.5                 // begins up and to the left
+        let sweep: CGFloat = .pi * 2 * 1.1        // goes a little past where it started
+        let steps = 80
+        var p = Path()
+        for i in 0...steps {
+            let t = CGFloat(i) / CGFloat(steps)
+            let a = start + sweep * t
+            // Starts a little wide and finishes a little tight, so the ends cross rather than meet.
+            let scale = 1.04 - 0.09 * t + 0.015 * sin(3 * a)
+            let x = rx * scale * cos(a), y = ry * scale * sin(a)
+            let pt = CGPoint(x: c.x + x * cos(tilt) - y * sin(tilt),
+                             y: c.y + x * sin(tilt) + y * cos(tilt))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        return p
+    }
+}
+
+struct CycleGauge: View {
+    let day: Int
+    let length: Int
+    var decorative: Bool = false
+    var showLabels: Bool = true
+
+    private struct Segment: Identifiable {
+        let label: String
+        let phase: String
+        let days: Int
+        var id: String { label }
+    }
+
+    private var segments: [Segment] {
+        let labels = ["Menstrual": "Period", "Follicular": "Follicular", "Ovulatory": "Ovul", "Luteal": "Luteal"]
+        return phaseRanges(length: length).map {
+            Segment(label: labels[$0.name] ?? $0.name, phase: $0.name, days: $0.range.count)
+        }
+    }
+
+    // Days are 2 pt apart; each phase starts after a wider 6 pt gap, so the change from
+    // one phase to the next reads even where two phase colors are close.
+    private let dayGap: CGFloat = 2
+    private let phaseGap: CGFloat = 6
+
+    /// The first day of each segment, counting from 1.
+    private func start(of index: Int) -> Int {
+        segments.prefix(index).reduce(1) { $0 + $1.days }
+    }
+
+    /// Width of one day's tick for a gauge `width` wide.
+    private func tickWidth(_ width: CGFloat) -> CGFloat {
+        let count = CGFloat(segments.count)
+        let total = CGFloat(segments.reduce(0) { $0 + $1.days })
+        let gaps = dayGap * (total - count) + phaseGap * (count - 1)
+        return max(1, (width - gaps) / total)
+    }
+
+    private func segmentWidth(_ seg: Segment, tick: CGFloat) -> CGFloat {
+        tick * CGFloat(seg.days) + dayGap * CGFloat(seg.days - 1)
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let tick = tickWidth(g.size.width)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: phaseGap) {
+                    ForEach(Array(segments.enumerated()), id: \.element.id) { i, seg in
+                        HStack(spacing: dayGap) {
+                            ForEach(start(of: i)..<(start(of: i) + seg.days), id: \.self) { d in
+                                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                                    .fill(color(for: d))
+                                    .frame(width: tick, height: 8)
+                            }
+                        }
+                    }
+                }
+                if showLabels {
+                    HStack(spacing: phaseGap) {
+                        ForEach(segments) { seg in
+                            let current = !decorative && cyclePhase(day: day, length: length).name == seg.phase
+                            Text(seg.label.uppercased())
+                                .font(LFont.mono(11))
+                                .tracking(0.4)
+                                .minimumScaleFactor(0.8)
+                                .foregroundColor(current ? Color.phase(named: seg.phase) : .lInk3)
+                                .lineLimit(1)
+                                .frame(width: segmentWidth(seg, tick: tick), alignment: .leading)
+                        }
+                    }
+                    .frame(height: 14)
+                }
+            }
+        }
+        .frame(height: showLabels ? 28 : 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(decorative ? "" : "Day \(day) of a \(length)-day cycle")
+        .accessibilityHidden(decorative)
+    }
+
+    private func color(for d: Int) -> Color {
+        let c = Color.phase(named: cyclePhase(day: d, length: length).name)
+        if decorative { return c.opacity(0.75) }
+        if d == day { return c }
+        // Only the current phase carries color; the rest of the cycle is quiet gray.
+        if cyclePhase(day: d, length: length).name == cyclePhase(day: day, length: length).name { return c.opacity(0.32) }
+        return Color.lInk.opacity(0.10)
+    }
 }
 
 // MARK: - Tell Ona sheet
@@ -543,7 +669,7 @@ struct TellOnaSheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer().frame(height: 80)
@@ -562,72 +688,14 @@ struct TellOnaSheet: View {
                         .foregroundColor(.lPlum)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
-                        .background(Color.lCream)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color.lRule, lineWidth: 1))
+                        .raised(Capsule())
                 }
             }
             .padding(.horizontal, 24)
             .padding(.top, 20)
-            .background(Color.lCream)
+            .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
-        .presentationBackground(Color.lCream)
-    }
-}
-
-// MARK: - Nourishment list row (in composed recipe card)
-struct NourishmentListRow: View {
-    let recipe: Recipe
-    let currentPhase: String
-    @EnvironmentObject var appState: AppState
-    @State private var showDetail = false
-
-    var iconColor: Color {
-        switch recipe.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
-
-    var body: some View {
-        Button { showDetail = true } label: {
-            HStack(alignment: .top, spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.lCream)
-                        .frame(width: 44, height: 44)
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
-                    FoodIconView(kind: recipe.icon, size: 28, color: iconColor)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Eyebrow(recipe.time.uppercased())
-                    Text(recipe.name)
-                        .font(LFont.displayRegular(19))
-                        .foregroundColor(.lInk)
-                        .lineSpacing(2)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(recipe.why)
-                        .font(LFont.body(12.5))
-                        .foregroundColor(.lInk2)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .fullScreenCover(isPresented: $showDetail) {
-            RecipeDetailView(recipe: recipe, currentPhase: currentPhase)
-                .environmentObject(appState)
-        }
+        .presentationBackground { PaperBackground() }
     }
 }
 
@@ -664,23 +732,10 @@ struct RecipeCard: View {
         appState.savedRecipes.contains { $0.name == recipe.name }
     }
 
-    var iconColor: Color {
-        switch recipe.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.lCream)
-                    .frame(width: 64, height: 64)
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
-                FoodIconView(kind: recipe.icon, size: 42, color: iconColor)
-            }
+            RecipeFoodTile(recipe: recipe, phase: recipe.phase, size: 64, radius: 14)
 
             VStack(alignment: .leading, spacing: 4) {
                 Eyebrow(recipe.time.uppercased())
@@ -725,25 +780,11 @@ struct NourishmentCard: View {
         appState.savedRecipes.contains { $0.name == recipe.name }
     }
 
-    var iconColor: Color {
-        switch recipe.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     var body: some View {
         Button { showDetail = true } label: {
             HStack(alignment: .center, spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.lCream)
-                        .frame(width: 52, height: 52)
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
-                    FoodIconView(kind: recipe.icon, size: 34, color: iconColor)
-                }
+                RecipeFoodTile(recipe: recipe, phase: recipe.phase, size: 52, radius: 12)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Eyebrow(recipe.time)
@@ -782,7 +823,7 @@ struct NourishmentCard: View {
             .cardStyle()
         }
         .buttonStyle(.plain)
-        .fullScreenCover(isPresented: $showDetail) {
+        .sheet(isPresented: $showDetail) {
             RecipeDetailView(recipe: recipe, currentPhase: currentPhase)
                 .environmentObject(appState)
         }
@@ -799,7 +840,7 @@ struct SavedRecipeSheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -858,6 +899,7 @@ struct SavedRecipeSheet: View {
 
                     Button {
                         let card = RecipeShareCard(recipe: recipe, phase: recipe.phase.isEmpty ? "Saved" : recipe.phase)
+                            .environment(\.colorScheme, .light)
                         let renderer = ImageRenderer(content: card)
                         renderer.scale = 3.0
                         if let image = renderer.uiImage {
@@ -874,10 +916,7 @@ struct SavedRecipeSheet: View {
                         .foregroundColor(.lInk2)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(Color.lPaper)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
+                        .raised(Capsule())
                     }
                     .sheet(isPresented: $showShareSheet) {
                         if let img = shareImage {
@@ -918,16 +957,14 @@ struct SavedRecipeSheet: View {
                         .foregroundColor(.lPlum)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
-                        .background(Color.lCream)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color.lRule, lineWidth: 1))
+                        .raised(Capsule())
                 }
             }
             .padding(.horizontal, 24)
             .padding(.top, 20)
-            .background(Color.lCream)
+            .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
-        .presentationBackground(Color.lCream)
+        .presentationBackground { PaperBackground() }
     }
 }
 
@@ -948,7 +985,7 @@ struct SavedRecipesLibrarySheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -959,7 +996,7 @@ struct SavedRecipesLibrarySheet: View {
                             Text("No saved recipes yet.")
                                 .font(LFont.display(22))
                                 .foregroundColor(.lInk)
-                            BodyText(text: "Bookmark recipes from your daily nourishment or the Craving Something search and they'll appear here.", size: 14)
+                            BodyText(text: "Bookmark recipes you create and they'll appear here, grouped by phase.", size: 14)
                         }
                         .padding(.top, 40)
                     } else {
@@ -997,10 +1034,7 @@ struct SavedRecipesLibrarySheet: View {
                                     }
                                 }
                             }
-                            .background(Color.lPaper)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(Color.lRule, lineWidth: 1))
+                            .surface(radius: 16)
 
                             Spacer().frame(height: 28)
                         }
@@ -1022,20 +1056,18 @@ struct SavedRecipesLibrarySheet: View {
                         .foregroundColor(.lPlum)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
-                        .background(Color.lCream)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(Color.lRule, lineWidth: 1))
+                        .raised(Capsule())
                 }
             }
             .padding(.horizontal, 24)
             .padding(.top, 20)
-            .background(Color.lCream)
+            .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
         .sheet(item: $selectedRecipe) { recipe in
             SavedRecipeSheet(recipe: recipe)
                 .environmentObject(appState)
         }
-        .presentationBackground(Color.lCream)
+        .presentationBackground { PaperBackground() }
     }
 }
 
@@ -1061,6 +1093,8 @@ func recipeShareText(_ recipe: Recipe) -> String {
 struct FourPhaseStrip: View {
     let currentDay: Int
     let cycleLength: Int
+    var fill: Color = .lPlum
+    var height: CGFloat = 6
 
     private struct Segment {
         let start: Int
@@ -1069,12 +1103,7 @@ struct FourPhaseStrip: View {
     }
 
     private var segments: [Segment] {
-        [
-            Segment(start: 1,  end: 5),
-            Segment(start: 6,  end: 13),
-            Segment(start: 14, end: 16),
-            Segment(start: 17, end: max(17, cycleLength)),
-        ]
+        phaseRanges(length: cycleLength).map { Segment(start: $0.range.lowerBound, end: $0.range.upperBound) }
     }
 
     private func isActive(_ s: Segment) -> Bool {
@@ -1105,16 +1134,16 @@ struct FourPhaseStrip: View {
                             .fill(Color.lInk.opacity(0.12))
                         if active {
                             Capsule()
-                                .fill(Color.lPlum)
+                                .fill(fill)
                                 .frame(width: max(6, segWidth * CGFloat(progress(s))))
                         }
                     }
-                    .frame(width: segWidth, height: 6)
+                    .frame(width: segWidth, height: height)
                     .animation(.easeInOut(duration: 0.4), value: active)
                 }
             }
         }
-        .frame(height: 6)
+        .frame(height: height)
     }
 }
 

@@ -14,18 +14,19 @@ struct LuneApp: App {
 
 struct RootView: View {
     @EnvironmentObject var appState: AppState
+    @AppStorage("appearance") private var appearance: Appearance = .light
 
     var body: some View {
         Group {
             switch appState.screen {
             case .connect:         ConnectScreen()
-            case .signupSymptoms:      SignupSymptomsScreen()
             case .signupDiet:          SignupDietScreen()
             case .signupCookingStyle:  SignupCookingStyleScreen()
-            case .signupNotes:         SignupNotesScreen()
             case .home:            HomeScreen()
             }
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
+        .onAppear { appearance.apply() }
+        .onChange(of: appearance) { _, new in new.apply() }
     }
 }

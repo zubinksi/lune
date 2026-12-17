@@ -189,7 +189,7 @@ struct MoonIcon: View {
     var phase: Double = 0.5
     var size: CGFloat = 18
     var litColor: Color = .lInk
-    var darkColor: Color = Color(red: 42/255, green: 37/255, blue: 32/255).opacity(0.12)
+    var darkColor: Color = Color.lInk.opacity(0.12)
 
     var body: some View {
         MoonView(phase: phase, size: size, litColor: litColor, darkColor: darkColor,

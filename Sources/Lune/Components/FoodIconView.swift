@@ -1,5 +1,34 @@
 import SwiftUI
 
+// MARK: - Printed food illustration
+/// The food's printed illustration from Assets.xcassets/Food ("food-pumpkin-seeds"), cut out
+/// on transparency so it sits on any surface. Falls back to the line icon if a food has no image.
+struct FoodImage: View {
+    let name: String
+    var fallbackKind: String = "bowl"
+    var size: CGFloat = 58
+
+    static func assetName(for name: String) -> String {
+        "food-" + name.lowercased().replacingOccurrences(of: " ", with: "-")
+    }
+
+    var body: some View {
+        let asset = Self.assetName(for: name)
+        Group {
+            if UIImage(named: asset) != nil {
+                Image(asset)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+            } else {
+                FoodIconView(kind: fallbackKind, size: size * 0.6, color: .lInk2)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 // Line-illustration food icons — faithfully ported from tokens.jsx FoodIcon component.
 struct FoodIconView: View {
     let kind: String
@@ -249,5 +278,97 @@ private struct FruitIcon: View {
                           control2: CGPoint(x: 34 * sc, y: 9 * sc))
             ctx.stroke(leaf, with: .color(Color.lSage), style: StrokeStyle(lineWidth: 1.4 * sc, lineCap: .round))
         }
+    }
+}
+
+// MARK: - A recipe's hero food
+
+/// Finds which of the illustrated foods a recipe is about: the first one named in its
+/// title, else the first one in its ingredient list. Nil when none match.
+enum RecipeHeroFood {
+    /// Food asset name → words that mean it in a recipe (matched as whole words, any case).
+    /// Longer names come first so "greek yogurt" wins over "yogurt".
+    private static let foods: [(name: String, words: [String])] = [
+        ("Greek yogurt", ["greek yogurt", "greek yoghurt"]),
+        ("Sweet potato", ["sweet potato", "sweet potatoes"]),
+        ("Brown rice", ["brown rice"]),
+        ("Bone broth", ["bone broth"]),
+        ("Peppermint tea", ["peppermint tea", "mint tea", "peppermint"]),
+        ("Dark chocolate", ["dark chocolate", "chocolate", "cacao", "cocoa"]),
+        ("Pumpkin seeds", ["pumpkin seeds", "pumpkin seed", "pepitas"]),
+        ("Sunflower seeds", ["sunflower seeds", "sunflower seed"]),
+        ("Chia seeds", ["chia seeds", "chia"]),
+        ("Flax seeds", ["flax seeds", "flaxseed", "flaxseeds", "flax", "linseed"]),
+        ("Leafy greens", ["leafy greens", "greens", "kale", "chard", "watercress"]),
+        ("Salmon", ["salmon"]), ("Chicken", ["chicken"]), ("Turkey", ["turkey"]),
+        ("Eggs", ["egg", "eggs"]), ("Tofu", ["tofu"]), ("Edamame", ["edamame"]),
+        ("Lentils", ["lentil", "lentils", "dal", "dahl"]), ("Chickpeas", ["chickpea", "chickpeas", "hummus"]),
+        ("Quinoa", ["quinoa"]), ("Oats", ["oat", "oats", "oatmeal", "porridge"]),
+        ("Sourdough", ["sourdough"]), ("Corn", ["corn", "sweetcorn"]),
+        ("Spinach", ["spinach"]), ("Arugula", ["arugula", "rocket"]), ("Broccoli", ["broccoli", "broccolini"]),
+        ("Fennel", ["fennel"]), ("Celery", ["celery"]), ("Cucumber", ["cucumber", "cucumbers"]),
+        ("Beetroot", ["beetroot", "beet", "beets"]), ("Avocado", ["avocado", "avocados"]),
+        ("Kimchi", ["kimchi"]), ("Kefir", ["kefir"]), ("Yogurt", ["yogurt", "yoghurt"]),
+        ("Berries", ["berries", "blueberries", "raspberries", "strawberries", "blackberries"]),
+        ("Citrus", ["citrus", "orange", "lemon", "lime", "grapefruit"]),
+        ("Banana", ["banana", "bananas"]), ("Kiwi", ["kiwi", "kiwis"]), ("Figs", ["fig", "figs"]),
+        ("Dates", ["medjool", "dates"]), ("Almonds", ["almond", "almonds"]), ("Walnuts", ["walnut", "walnuts"]),
+        ("Ginger", ["ginger"]), ("Turmeric", ["turmeric"]),
+    ]
+
+    static func name(for recipe: Recipe) -> String? {
+        if let hit = earliest(in: recipe.name) { return hit }
+        for line in recipe.ingredients {
+            if let hit = earliest(in: line) { return hit }
+        }
+        return nil
+    }
+
+    /// The food mentioned first in `text`.
+    private static func earliest(in text: String) -> String? {
+        let lower = text.lowercased()
+        var best: (name: String, at: String.Index)? = nil
+        for food in foods {
+            for word in food.words {
+                let pattern = "\\b" + NSRegularExpression.escapedPattern(for: word) + "\\b"
+                if let r = lower.range(of: pattern, options: .regularExpression),
+                   best == nil || r.lowerBound < best!.at {
+                    best = (food.name, r.lowerBound)
+                }
+            }
+        }
+        return best?.name
+    }
+}
+
+/// A recipe's picture: its hero food, large and bleeding off a tile of the phase's band
+/// paper, as on Today's food tiles. Falls back to the line icon when no food matches.
+struct RecipeFoodTile: View {
+    let recipe: Recipe
+    var phase: String
+    var size: CGFloat = 72
+    var radius: CGFloat = 18
+
+    private static let phases: Set<String> = ["Menstrual", "Follicular", "Ovulatory", "Luteal"]
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let known = Self.phases.contains(phase)
+        Group {
+            if let food = RecipeHeroFood.name(for: recipe) {
+                FoodImage(name: food, fallbackKind: recipe.icon, size: size * 1.12)
+                    .shadow(color: Color(hex: "231F1B").opacity(0.22), radius: size * 0.05, x: 0, y: size * 0.05)
+                    .offset(x: size * 0.16, y: size * 0.18)
+                    .frame(width: size, height: size, alignment: .bottomTrailing)
+            } else {
+                FoodIconView(kind: recipe.icon, size: size * 0.62, color: .lInk2)
+                    .frame(width: size, height: size)
+            }
+        }
+        .background(PaperBackground(phase: known ? phase : nil))
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Color.lHighlight, lineWidth: 2))
+        .overlay(shape.strokeBorder(known ? Color.phase(named: phase).opacity(0.16) : Color.lRule, lineWidth: 1))
+        .accessibilityHidden(true)
     }
 }

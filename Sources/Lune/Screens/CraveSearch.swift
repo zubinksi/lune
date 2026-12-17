@@ -10,11 +10,11 @@ struct GeneratedRecipeData: Codable {
     let why: String
     let ingredients: [String]
     let steps: [String]
-}
-
-struct RecipeResponse: Codable {
-    let summary: String?
-    let recipes: [GeneratedRecipeData]
+    // Filled in by the recipe generator; absent from other responses.
+    var nutrients: [String]? = nil   // phase nutrients it delivers, e.g. "Magnesium"
+    var uses: [String]? = nil        // items from her kitchen list it uses
+    var needs: [String]? = nil       // main things to buy
+    var icon: String? = nil          // FoodIconView kind
 }
 
 struct OnaResponse: Codable {
@@ -126,9 +126,7 @@ struct CraveSearchSection: View {
                                     .foregroundColor(.lInk2)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
-                                    .background(Color.lCream)
-                                    .clipShape(Capsule())
-                                    .overlay(Capsule().stroke(Color.lRule, lineWidth: 1))
+                                    .raised(Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -218,10 +216,7 @@ struct CraveSearchSection: View {
                 }
             }
             .padding(16)
-            .background(Color.lPaper)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.lRule, lineWidth: 1))
+            .surface(radius: 18)
         }
         .padding(.horizontal, embedded ? 0 : 24)
         .animation(.easeInOut(duration: 0.2), value: loading)
@@ -241,9 +236,6 @@ struct CraveSearchSection: View {
         submittedFor = q
         expandedIndex = 0
 
-        let symptoms = appState.profile.symptoms.isEmpty
-            ? "none specified"
-            : appState.profile.symptoms.joined(separator: ", ")
         let diet = appState.profile.diet.isEmpty
             ? "no restrictions"
             : appState.profile.diet.joined(separator: ", ")
@@ -261,9 +253,8 @@ struct CraveSearchSection: View {
         - Cycle phase: \(phase.name)
         - Season: \(season) — favour ingredients that are naturally in season
         - How she feels today: \(mood)
-        - Symptoms she wants to address: \(symptoms)
         - Dietary preferences: \(diet)
-        - Cooking style & flavour profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
+        - Cooking style & flavor profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Her message: \(q)
 
         First decide: is this a question about food, nutrition, or her cycle? Or is it a request for recipe ideas?
@@ -602,7 +593,7 @@ func callAnthropicTweak(
     return try JSONDecoder().decode(GeneratedRecipeData.self, from: Data(cleaned.utf8))
 }
 
-// MARK: - Anthropic API call (shared with AppState for daily nourishment)
+// MARK: - Anthropic API call (shared with the recipe generator)
 func callAnthropic(prompt: String) async throws -> String {
     let proxyConfigured = !ProxyConfig.proxyURL.contains("your-subdomain")
 

@@ -22,7 +22,7 @@ struct SignupHeaderView: View {
 
             Spacer()
 
-            ProgressDots(step: step, total: 4)
+            ProgressDots(step: step, total: 2)
 
             Spacer()
 
@@ -34,32 +34,35 @@ struct SignupHeaderView: View {
     }
 }
 
-// MARK: - Progress dots
+// MARK: - Progress bar
+/// One plum segment per onboarding step.
 struct ProgressDots: View {
     let step: Int
     let total: Int
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             ForEach(0..<total, id: \.self) { i in
                 Capsule()
-                    .fill(i <= step ? Color.lPlum : Color(red: 42/255, green: 37/255, blue: 32/255).opacity(0.15))
-                    .frame(width: i == step ? 22 : 6, height: 6)
-                    .animation(.easeInOut(duration: 0.25), value: step)
+                    .fill(i <= step ? Color.lPlum : Color.lInk.opacity(0.12))
+                    .frame(width: 26, height: 4)
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: step)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(step + 1) of \(total)")
     }
 }
 
-// MARK: - Symptom step
-let kSymptoms = ["Bloating", "Mood swings", "Cramping", "Cravings", "Sleeplessness", "Fatigue"]
+// MARK: - Choices
 let kDiets = ["Vegetarian", "Vegan", "Pescatarian", "No dairy", "No nuts", "Gluten-free", "No eggs", "Low FODMAP"]
 let kCookingStyles = [
     "Bold & spiced", "Bright & acidic", "Warm & aromatic",
     "Legume & grain heavy", "Slow-cooked & brothy", "One-pan, low-effort"
 ]
 
-struct SignupSymptomsScreen: View {
+// MARK: - Dietary step
+struct SignupDietScreen: View {
     @EnvironmentObject var appState: AppState
 
     var body: some View {
@@ -68,74 +71,7 @@ struct SignupSymptomsScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 1 of 5")
-
-                    Spacer().frame(height: 12)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("What would you")
-                            .font(LFont.display(36))
-                        Text("like to ") + Text("soften?").font(LFont.display(36, italic: true))
-                    }
-                    .font(LFont.display(36))
-                    .tracking(-0.4)
-                    .foregroundColor(.lInk)
-
-                    Spacer().frame(height: 12)
-
-                    BodyText(text: "Pick anything that's been showing up for you. We'll shape meal suggestions around easing it.")
-
-                    Spacer().frame(height: 28)
-
-                    FlowLayout(spacing: 8) {
-                        ForEach(kSymptoms, id: \.self) { s in
-                            ChipButton(
-                                label: s,
-                                selected: appState.profile.symptoms.contains(s)
-                            ) {
-                                toggleSymptom(s)
-                            }
-                        }
-                    }
-
-                    Spacer().frame(height: 40)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 32)
-            }
-
-            VStack {
-                PillButton(label: "Continue", disabled: appState.profile.symptoms.isEmpty) {
-                    appState.advance()
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 40)
-        }
-        .background(Color.lCream.ignoresSafeArea())
-    }
-
-    private func toggleSymptom(_ s: String) {
-        if appState.profile.symptoms.contains(s) {
-            appState.profile.symptoms.removeAll { $0 == s }
-        } else {
-            appState.profile.symptoms.append(s)
-        }
-    }
-}
-
-// MARK: - Dietary step
-struct SignupDietScreen: View {
-    @EnvironmentObject var appState: AppState
-
-    var body: some View {
-        VStack(spacing: 0) {
-            SignupHeaderView(step: 1)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 2 of 5")
+                    Eyebrow("Step 1 of 2")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -178,7 +114,7 @@ struct SignupDietScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
     }
 
     private func toggleDiet(_ d: String) {
@@ -197,11 +133,11 @@ struct SignupCookingStyleScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SignupHeaderView(step: 2)
+            SignupHeaderView(step: 1)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 3 of 5")
+                    Eyebrow("Step 2 of 2")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -214,7 +150,7 @@ struct SignupCookingStyleScreen: View {
 
                     Spacer().frame(height: 12)
 
-                    BodyText(text: "Pick what resonates. These shape the flavour and style of every recipe Ona suggests.")
+                    BodyText(text: "Pick what resonates. These shape the flavor and style of every recipe Ona suggests.")
 
                     Spacer().frame(height: 28)
 
@@ -255,10 +191,7 @@ struct SignupCookingStyleScreen: View {
                             .frame(minHeight: 100)
                             .focused($notesFocused)
                     }
-                    .background(Color.lPaper)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.lRule, lineWidth: 1))
+                    .surface(radius: 14)
 
                     Spacer().frame(height: 40)
                 }
@@ -267,7 +200,7 @@ struct SignupCookingStyleScreen: View {
             }
 
             VStack {
-                PillButton(label: "Continue") {
+                PillButton(label: "Get started") {
                     notesFocused = false
                     appState.advance()
                 }
@@ -276,61 +209,7 @@ struct SignupCookingStyleScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(Color.lCream.ignoresSafeArea())
-    }
-}
-
-// MARK: - Name step
-struct SignupNotesScreen: View {
-    @EnvironmentObject var appState: AppState
-
-    var body: some View {
-        VStack(spacing: 0) {
-            SignupHeaderView(step: 3)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 4 of 5")
-                    Spacer().frame(height: 12)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("What should")
-                            .font(LFont.display(36))
-                        Text("Ona call you?").font(LFont.display(36, italic: true))
-                    }
-                    .tracking(-0.4)
-                    .foregroundColor(.lInk)
-
-                    Spacer().frame(height: 12)
-
-                    BodyText(text: "Ona will use your name to make recommendations feel personal.")
-
-                    Spacer().frame(height: 28)
-
-                    TextField("Your name", text: $appState.profile.name)
-                        .font(LFont.body(15))
-                        .foregroundColor(.lInk)
-                        .padding(18)
-                        .background(Color.lPaper)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lRule, lineWidth: 1))
-
-                    Spacer().frame(height: 40)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 32)
-            }
-
-            VStack {
-                PillButton(label: "Continue") {
-                    appState.advance()
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 40)
-        }
-        .background(Color.lCream.ignoresSafeArea())
+        .background(PaperBackground().ignoresSafeArea())
     }
 }
 

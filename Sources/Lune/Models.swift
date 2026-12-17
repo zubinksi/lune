@@ -2,8 +2,6 @@ import Foundation
 
 // MARK: - Profile
 struct Profile: Codable {
-    var name: String = ""
-    var symptoms: [String] = []
     var diet: [String] = []
     var cookingStyles: [String] = []
     var cookingStyleNotes: String = ""
@@ -46,62 +44,61 @@ struct CyclePhaseInfo {
     let color: String   // hex
 }
 
+/// Where each phase falls in a cycle of this length, in order. Ovulation sits about 14 days
+/// before the next period, so a longer cycle mostly lengthens Follicular; 28 days gives the
+/// textbook 1–5, 6–13, 14–16, 17–28.
+func phaseRanges(length: Int) -> [(name: String, range: ClosedRange<Int>)] {
+    let total = min(max(length, 21), 45)
+    let ovulation = max(total - 14, 7)
+    let luteal = ovulation + 3
+    return [
+        ("Menstrual", 1...5),
+        ("Follicular", 6...(ovulation - 1)),
+        ("Ovulatory", ovulation...(luteal - 1)),
+        ("Luteal", luteal...max(total, luteal)),
+    ]
+}
+
+/// The phase range by name, for a cycle of this length.
+func phaseRange(_ name: String, length: Int) -> ClosedRange<Int> {
+    phaseRanges(length: length).first { $0.name == name }?.range ?? 1...5
+}
+
 func cyclePhase(day: Int, length: Int = 28) -> CyclePhaseInfo {
+    let ranges = phaseRanges(length: length)
+    let follicular = ranges[1].range, ovulatory = ranges[2].range, luteal = ranges[3].range
     if day <= 5 {
         return CyclePhaseInfo(
             name: "Menstrual",
-            phase: Double(day - 1) * 0.01,
+            phase: Double(max(day, 1) - 1) * 0.01,
             color: "#9a4a3e"
         )
-    } else if day <= 13 {
+    } else if day <= follicular.upperBound {
         return CyclePhaseInfo(
             name: "Follicular",
-            phase: 0.08 + (Double(day - 6) / 7.0) * 0.34,
+            phase: 0.08 + (Double(day - 6) / Double(follicular.count)) * 0.34,
             color: "#8a9a7a"
         )
-    } else if day <= 16 {
+    } else if day <= ovulatory.upperBound {
         return CyclePhaseInfo(
             name: "Ovulatory",
             phase: 0.5,
             color: "#c9856b"
         )
     } else {
+        let progress = Double(day - luteal.lowerBound) / Double(max(luteal.count - 1, 1))
         return CyclePhaseInfo(
             name: "Luteal",
-            phase: 0.55 + (Double(day - 17) / Double(length - 17)) * 0.4,
+            phase: 0.55 + min(progress, 1) * 0.4,
             color: "#b67a5e"
         )
     }
 }
 
-// MARK: - Static meal data (tuned per phase)
-let defaultRecipes: [String: [Recipe]] = [
-    "Menstrual": [
-        Recipe(name: "Warm lentil & spinach soup", time: "Morning", why: "Iron-rich warmth for the reset phase.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Dark chocolate & walnut oats", time: "Midday", why: "Magnesium ease for cramps and mood.", ingredients: [], steps: [], icon: "seed"),
-        Recipe(name: "Slow-cooked chickpea stew", time: "Evening", why: "Warming iron and fibre to replenish.", ingredients: [], steps: [], icon: "leaf"),
-    ],
-    "Follicular": [
-        Recipe(name: "Avocado & poached egg toast", time: "Morning", why: "Light protein for rising estrogen energy.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Quinoa & roasted veg salad", time: "Midday", why: "Fresh, raw foods support your building phase.", ingredients: [], steps: [], icon: "leaf"),
-        Recipe(name: "Lemon herb salmon fillet", time: "Evening", why: "Omega-3s and lean protein for growth.", ingredients: [], steps: [], icon: "salmon"),
-    ],
-    "Ovulatory": [
-        Recipe(name: "Berry chia smoothie bowl", time: "Morning", why: "Cooling antioxidants for peak warmth.", ingredients: [], steps: [], icon: "fruit"),
-        Recipe(name: "Fibre-rich grain & cucumber bowl", time: "Midday", why: "Cooling fibre helps process hormonal warmth.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Stuffed pepper with brown rice", time: "Evening", why: "Fibre and colour at your most vibrant.", ingredients: [], steps: [], icon: "leaf"),
-    ],
-    "Luteal": [
-        Recipe(name: "Oat porridge, banana, pumpkin seeds", time: "Morning", why: "Magnesium and slow carbs to soften cramping before it lands.", ingredients: [], steps: [], icon: "bowl"),
-        Recipe(name: "Salmon over fennel & cucumber", time: "Midday", why: "Omega-3s and fennel help with luteal-phase bloating.", ingredients: [], steps: [], icon: "salmon"),
-        Recipe(name: "Sweet potato & lentil bowl", time: "Evening", why: "Complex carbs and B vitamins steady mood as progesterone climbs.", ingredients: [], steps: [], icon: "leaf"),
-    ],
-]
-
 let phaseExplainer: [String: String] = [
     "Menstrual": "Your body is shedding and resetting — a time for warmth and replenishment.",
     "Follicular": "Estrogen is rising and so is your energy — a good time to build and experiment.",
-    "Ovulatory": "Peak energy and warmth — cooling, fibre-rich foods help you stay balanced.",
+    "Ovulatory": "Peak energy and warmth — cooling, fiber-rich foods help you stay balanced.",
     "Luteal": "Progesterone is climbing — magnesium-rich foods and warming spices help you ride the wave.",
 ]
 
@@ -136,47 +133,80 @@ struct PhaseDetail {
 let phaseDetails: [String: PhaseDetail] = [
     "Menstrual": PhaseDetail(
         days: "Days 1–5",
-        hormones: "Estrogen and progesterone drop to their lowest levels, signalling the uterine lining to shed. This is a time of release and reset — the body clears the slate for a new cycle.",
+        hormones: "Estrogen and progesterone drop to their lowest, and the lining sheds. Your body is clearing the slate for a new cycle.",
         youMightNotice: [
-            "Cramping or lower back ache",
-            "Fatigue and a need for more rest",
-            "Heightened sensitivity or emotional depth",
-            "A natural pull toward slowness and quiet",
+            "Cramps or a low back ache",
+            "Tiredness and a pull toward rest",
+            "Feeling more sensitive",
         ],
-        nutritionFocus: "Replenish the iron lost through bleeding with dark leafy greens, lentils, and bone broth. Anti-inflammatory foods like ginger and turmeric ease cramping. Warm, easy-to-digest meals are kinder on the system than raw or cold foods right now."
+        nutritionFocus: "Bleeding takes iron, so leafy greens, lentils and broth put it back. Ginger and turmeric calm the inflammation behind cramps, and warm, soft meals are easier on a tender body than raw or cold ones."
     ),
     "Follicular": PhaseDetail(
         days: "Days 6–13",
-        hormones: "FSH (follicle-stimulating hormone) rises, kick-starting follicle development in the ovaries. Estrogen climbs steadily in response — bringing with it a lift in energy, mood, and mental sharpness.",
+        hormones: "Estrogen climbs as a new egg matures, lifting energy, mood and focus.",
         youMightNotice: [
             "Rising energy and motivation",
-            "A clearer, more optimistic headspace",
-            "Increased creativity and social ease",
-            "Stronger physical endurance",
+            "A clearer, brighter headspace",
+            "More appetite for new things",
         ],
-        nutritionFocus: "Your body is building. Light, fresh foods — sprouts, raw vegetables, fermented foods — support rising estrogen and gut health. Seeds like flax and pumpkin provide the fatty acids your hormones need. Lean proteins fuel the upswing in energy."
+        nutritionFocus: "Your body is building. Eggs and tofu give it protein for the upswing, fermented foods like kimchi and yogurt help your gut clear estrogen, and flax adds the fats your hormones are made from."
     ),
     "Ovulatory": PhaseDetail(
         days: "Days 14–16",
-        hormones: "A surge of LH (luteinising hormone) triggers ovulation. Estrogen peaks and testosterone briefly rises alongside it — this is your body at its most outwardly energised and confident.",
+        hormones: "An LH surge releases the egg. Estrogen peaks and you run a little warmer.",
         youMightNotice: [
-            "Peak energy and physical warmth",
-            "Heightened confidence and sociability",
-            "Increased libido",
-            "Slightly elevated body temperature",
+            "Peak energy and confidence",
+            "Feeling warmer",
+            "A higher libido",
         ],
-        nutritionFocus: "Cooling, fibre-rich foods help your body process the peak in estrogen and offset the natural rise in body heat. Berries, cucumber, flax seeds, and quinoa are all well-suited here. Keep meals light and fresh rather than heavy or rich."
+        nutritionFocus: "Fiber carries spent estrogen out, and antioxidant-rich berries and quinoa support your liver while it works. Cucumber and other water-rich foods cool you as your temperature rises."
     ),
     "Luteal": PhaseDetail(
         days: "Days 17–28",
-        hormones: "Progesterone rises to prepare the uterine lining for potential implantation. If pregnancy doesn't occur, both estrogen and progesterone fall in the final days — which is what drives PMS symptoms.",
+        hormones: "Progesterone rises, then both hormones fall in the last days, which is what brings PMS.",
         youMightNotice: [
-            "Slowing energy and a need for more rest",
-            "Bloating or water retention",
-            "Cravings, especially for carbs and chocolate",
-            "Mood sensitivity or emotional tenderness",
-            "Breast tenderness in the latter half",
+            "Slower energy",
+            "Bloating",
+            "Cravings, especially carbs",
+            "Mood swings near the end",
         ],
-        nutritionFocus: "Magnesium is your best friend — it eases cramping, supports mood, and is found in pumpkin seeds, dark chocolate, and leafy greens. Complex carbs like sweet potato and lentils steady blood sugar and serotonin. B vitamins help the liver process the hormonal shift."
+        nutritionFocus: "Magnesium in pumpkin seeds, dark chocolate and greens eases cramps and helps you sleep. Slow carbs like sweet potato keep blood sugar and serotonin steady, and omega-3s in salmon soften mood dips."
     ),
 ]
+
+// MARK: - Recipe generator
+enum MealType: String, CaseIterable, Identifiable {
+    case breakfast = "Breakfast"
+    case lunch = "Lunch"
+    case dinner = "Dinner"
+    case snack = "Snack"
+    var id: String { rawValue }
+
+    /// The meal that fits the time of day.
+    static func forCurrentTime(_ date: Date = Date()) -> MealType {
+        switch Calendar.current.component(.hour, from: date) {
+        case 4..<11:  return .breakfast
+        case 11..<15: return .lunch
+        case 15..<17: return .snack
+        default:      return .dinner
+        }
+    }
+
+    /// Results title: "Three dinners for tonight".
+    var resultsTitle: String {
+        switch self {
+        case .breakfast: return "Three breakfasts"
+        case .lunch:     return "Three lunches"
+        case .dinner:    return "Three dinners for tonight"
+        case .snack:     return "Three snacks"
+        }
+    }
+}
+
+struct RecipeRequest: Equatable {
+    var meal: MealType
+    var include: [String]       // foods tapped on Today
+    var onHand: [String]        // the kitchen list
+    var notes: String
+    var servings: Int
+}

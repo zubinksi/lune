@@ -4,6 +4,22 @@ import SwiftUI
 // Reads menstrual cycle data from HealthKit and derives:
 //   • currentDay  — 1-indexed day within the active cycle
 //   • cycleLength — averaged over up to 6 recent cycles (default 28 if insufficient data)
+//   • history     — those cycle lengths and recent period lengths, for Settings
+
+/// Recent cycles from Apple Health, newest first. Empty until there's enough flow data.
+struct CycleHistory: Equatable {
+    var lengths: [Int]          // completed cycles, start to next start, in days
+    var periodLengths: [Int]    // days of flow in each recent period
+
+    static let empty = CycleHistory(lengths: [], periodLengths: [])
+
+    var averagePeriod: Int? {
+        periodLengths.isEmpty ? nil
+            : Int((Double(periodLengths.reduce(0, +)) / Double(periodLengths.count)).rounded())
+    }
+    /// Within 7 days shortest to longest counts as regular.
+    var isRegular: Bool { (lengths.max() ?? 0) - (lengths.min() ?? 0) <= 7 }
+}
 @MainActor
 class HealthKitManager: ObservableObject {
     static let shared = HealthKitManager()
@@ -20,37 +36,37 @@ class HealthKitManager: ObservableObject {
     }
 
     // MARK: - Fetch cycle state
-    func fetchCycleData() async -> (currentDay: Int, cycleLength: Int) {
-        guard isAvailable else { return (19, 28) }
+    func fetchCycleData() async -> (currentDay: Int, cycleLength: Int, history: CycleHistory) {
+        guard isAvailable else { return (19, 28, .empty) }
 
-        let samples = await queryFlowSamples(limit: 200)
-        guard !samples.isEmpty else { return (1, 28) }
-
-        let cycleStarts = findCycleStarts(from: samples)
-        guard let latestStart = cycleStarts.first else { return (1, 28) }
+        let samples = await queryFlowSamples(limit: 400)
+        let periods = findPeriods(from: samples)
+        guard let latest = periods.first else { return (1, 28, .empty) }
 
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        let daysSince = calendar.dateComponents([.day], from: latestStart, to: today).day ?? 0
+        let daysSince = calendar.dateComponents([.day], from: latest.start, to: today).day ?? 0
         let currentDay = max(1, daysSince + 1)
 
-        // Average recent cycle lengths
-        var cycleLength = 28
-        if cycleStarts.count >= 2 {
-            var lengths: [Int] = []
-            for i in 0 ..< min(cycleStarts.count - 1, 6) {
-                let len = calendar.dateComponents([.day],
-                    from: cycleStarts[i + 1],   // earlier start
-                    to:   cycleStarts[i]          // later start
-                ).day ?? 28
-                if (21 ... 40).contains(len) { lengths.append(len) }
-            }
-            if !lengths.isEmpty {
-                cycleLength = lengths.reduce(0, +) / lengths.count
-            }
+        // Completed cycles, newest first: from one period's start to the next one's.
+        var lengths: [Int] = []
+        for i in 0 ..< max(periods.count - 1, 0) {
+            let len = calendar.dateComponents([.day], from: periods[i + 1].start, to: periods[i].start).day ?? 0
+            if (21 ... 40).contains(len) { lengths.append(len) }
+            if lengths.count == 6 { break }
+        }
+        // Skip a period that may still be going, so it doesn't pull the average down.
+        let finished = currentDay <= 7 ? Array(periods.dropFirst()) : periods
+        let periodLengths = finished.prefix(6).map {
+            (calendar.dateComponents([.day], from: $0.start, to: $0.end).day ?? 0) + 1
         }
 
-        return (min(currentDay, cycleLength), cycleLength)
+        var cycleLength = 28
+        if !lengths.isEmpty {
+            cycleLength = Int((Double(lengths.reduce(0, +)) / Double(lengths.count)).rounded())
+        }
+        let history = CycleHistory(lengths: lengths, periodLengths: Array(periodLengths))
+        return (min(currentDay, cycleLength), cycleLength, history)
     }
 
     // MARK: - Private helpers
@@ -70,42 +86,27 @@ class HealthKitManager: ObservableObject {
         }
     }
 
-    // Groups samples into per-day buckets then finds the first day of each
-    // period (defined as a cluster of flow days separated from the previous
-    // cluster by at least a 5-day gap).
-    private func findCycleStarts(from samples: [HKCategorySample]) -> [Date] {
+    // Groups flow samples into periods: runs of flow days with gaps of at most 2 days.
+    // Newest first, each with its first and last day.
+    private func findPeriods(from samples: [HKCategorySample]) -> [(start: Date, end: Date)] {
         let calendar = Calendar.current
+        let flowDays = Array(Set(samples.map { calendar.startOfDay(for: $0.startDate) })).sorted(by: >)
+        guard let newest = flowDays.first else { return [] }
 
-        // Unique days that had any flow, sorted descending (newest first)
-        let flowDays = Array(
-            Set(samples.map { calendar.startOfDay(for: $0.startDate) })
-        ).sorted(by: >)
-
-        guard !flowDays.isEmpty else { return [] }
-
-        var cycleStarts: [Date] = []
-        var clusterEnd: Date = flowDays[0]   // end of current cluster (newest day)
-        var clusterStart: Date = flowDays[0] // walking backwards through the cluster
-
-        for i in 1 ..< flowDays.count {
-            let prev = flowDays[i - 1]
-            let curr = flowDays[i]
-            let gap = calendar.dateComponents([.day], from: curr, to: prev).day ?? 0
-
+        var periods: [(start: Date, end: Date)] = []
+        var end = newest, start = newest
+        for day in flowDays.dropFirst() {
+            let gap = calendar.dateComponents([.day], from: day, to: start).day ?? 0
             if gap <= 2 {
-                // Same cluster — extend start backwards
-                clusterStart = curr
+                start = day
             } else {
-                // Gap ≥ 3 days: the cluster just ended; record its start
-                cycleStarts.append(clusterStart)
-                clusterStart = curr
-                clusterEnd = curr
+                periods.append((start, end))
+                start = day
+                end = day
             }
         }
-        // Record the oldest cluster
-        cycleStarts.append(clusterStart)
-
-        // cycleStarts is already newest-first because we walked descending flow days
-        return cycleStarts
+        periods.append((start, end))
+        return periods
     }
+
 }

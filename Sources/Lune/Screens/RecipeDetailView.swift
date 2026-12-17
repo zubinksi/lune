@@ -18,13 +18,6 @@ struct RecipeDetailView: View {
         appState.savedRecipes.contains { $0.name == display.name }
     }
 
-    var iconColor: Color {
-        switch display.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     private var canTweak: Bool {
         !tweakText.trimmingCharacters(in: .whitespaces).isEmpty && !tweakLoading
@@ -32,7 +25,7 @@ struct RecipeDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.lCream.ignoresSafeArea()
+            PaperBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -40,14 +33,9 @@ struct RecipeDetailView: View {
 
                     // Icon + phase/time pill
                     HStack(alignment: .center, spacing: 16) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(Color.lPaper)
-                                .frame(width: 72, height: 72)
-                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .stroke(Color.lRule, lineWidth: 1))
-                            FoodIconView(kind: display.icon, size: 46, color: iconColor)
-                        }
+                        RecipeFoodTile(recipe: display,
+                                       phase: display.phase.isEmpty ? currentPhase : display.phase,
+                                       size: 80)
 
                         HStack(spacing: 5) {
                             Text(currentPhase)
@@ -150,18 +138,21 @@ struct RecipeDetailView: View {
                                 .onSubmit { Task { await performTweak() } }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 12)
-                                .background(Color.lCream)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color.lRule, lineWidth: 1))
+                                .surface(radius: 12)
 
                             Button { Task { await performTweak() } } label: {
                                 Text(tweakLoading ? "…" : "Go")
                                     .font(LFont.body(14, weight: .medium))
-                                    .foregroundColor(canTweak ? .lCream : .lInk3)
+                                    .foregroundColor(canTweak ? .lOnPlum : .lInk3)
                                     .frame(width: 52, height: 52)
-                                    .background(canTweak ? Color.lPlum : Color.lCream2)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .background {
+                                        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        if canTweak {
+                                            RaisedBackground(shape: shape, style: .plum)
+                                        } else {
+                                            shape.fill(Color.lCream2)
+                                        }
+                                    }
                             }
                             .disabled(!canTweak)
                         }
@@ -181,10 +172,7 @@ struct RecipeDetailView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.lPaper)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Color.lRule, lineWidth: 1))
+                    .surface(radius: 16)
 
                     Spacer().frame(height: 60)
                 }
@@ -193,15 +181,6 @@ struct RecipeDetailView: View {
 
             // Top bar
             HStack {
-                Button { dismiss() } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 14, weight: .medium))
-                        Text("Back")
-                            .font(LFont.body(15))
-                    }
-                    .foregroundColor(.lPlum)
-                }
                 Spacer()
                 HStack(spacing: 10) {
                     Button {
@@ -217,9 +196,7 @@ struct RecipeDetailView: View {
                             .font(.system(size: 15, weight: .regular))
                             .foregroundColor(isSaved ? .lPlum : .lInk2)
                             .frame(width: 36, height: 36)
-                            .background(Color.lPaper)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                            .raised(Circle())
                     }
                     .animation(.easeInOut(duration: 0.15), value: isSaved)
 
@@ -228,17 +205,25 @@ struct RecipeDetailView: View {
                             .font(.system(size: 15, weight: .regular))
                             .foregroundColor(.lInk2)
                             .frame(width: 36, height: 36)
-                            .background(Color.lPaper)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Color.lRule, lineWidth: 1))
+                            .raised(Circle())
                     }
+
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.lInk)
+                            .frame(width: 36, height: 36)
+                            .raised(Circle())
+                    }
+                    .accessibilityLabel("Close")
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
-            .background(Color.lCream)
+            .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
-        .presentationBackground(Color.lCream)
+        .presentationBackground { PaperBackground() }
+        .presentationDragIndicator(.visible)
         .sheet(isPresented: $showShareSheet) {
             if let img = shareImage {
                 ShareSheet(items: [img])
@@ -250,6 +235,7 @@ struct RecipeDetailView: View {
     @MainActor
     private func renderShareCard() {
         let card = RecipeShareCard(recipe: display, phase: currentPhase)
+            .environment(\.colorScheme, .light)   // share images always use the light palette
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3.0
         if let image = renderer.uiImage {
@@ -293,13 +279,6 @@ struct RecipeShareCard: View {
     let recipe: Recipe
     let phase: String
 
-    private var iconColor: Color {
-        switch recipe.icon {
-        case "salmon": return .lTerracottaDeep
-        case "leaf":   return .lSage
-        default:       return .lTerracotta
-        }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -341,14 +320,7 @@ struct RecipeShareCard: View {
 
             // Icon
             HStack {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.lPaper)
-                        .frame(width: 72, height: 72)
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(Color.lRule, lineWidth: 1))
-                    FoodIconView(kind: recipe.icon, size: 46, color: iconColor)
-                }
+                RecipeFoodTile(recipe: recipe, phase: phase, size: 80)
                 Spacer()
             }
             .padding(.horizontal, 24)
