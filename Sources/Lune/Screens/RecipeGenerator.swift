@@ -98,7 +98,7 @@ struct RecipeGeneratorSheet: View {
                     .padding(.top, 20)
                 buildItAround
 
-                label("Fine-tune").padding(.top, 20)
+                label("Fine-tune").padding(.top, 34)
                 fineTune.padding(.top, 8)
             }
             .padding(.horizontal, 24)
