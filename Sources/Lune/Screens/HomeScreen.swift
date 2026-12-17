@@ -94,7 +94,7 @@ struct HomeScreen: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await appState.loadTodayMeals() } }
         }
-        .fullScreenCover(item: $openRecipe) { recipe in
+        .sheet(item: $openRecipe) { recipe in
             RecipeDetailView(recipe: recipe, currentPhase: phase.name)
                 .environmentObject(appState)
         }
@@ -820,7 +820,7 @@ struct NourishmentCard: View {
             .cardStyle()
         }
         .buttonStyle(.plain)
-        .fullScreenCover(isPresented: $showDetail) {
+        .sheet(isPresented: $showDetail) {
             RecipeDetailView(recipe: recipe, currentPhase: currentPhase)
                 .environmentObject(appState)
         }

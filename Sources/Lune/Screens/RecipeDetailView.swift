@@ -181,15 +181,6 @@ struct RecipeDetailView: View {
 
             // Top bar
             HStack {
-                Button { dismiss() } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 14, weight: .medium))
-                        Text("Back")
-                            .font(LFont.body(15))
-                    }
-                    .foregroundColor(.lPlum)
-                }
                 Spacer()
                 HStack(spacing: 10) {
                     Button {
@@ -216,6 +207,15 @@ struct RecipeDetailView: View {
                             .frame(width: 36, height: 36)
                             .raised(Circle())
                     }
+
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.lInk)
+                            .frame(width: 36, height: 36)
+                            .raised(Circle())
+                    }
+                    .accessibilityLabel("Close")
                 }
             }
             .padding(.horizontal, 20)
@@ -223,6 +223,7 @@ struct RecipeDetailView: View {
             .background(PaperBackground().ignoresSafeArea(edges: .top))
         }
         .presentationBackground { PaperBackground() }
+        .presentationDragIndicator(.visible)
         .sheet(isPresented: $showShareSheet) {
             if let img = shareImage {
                 ShareSheet(items: [img])

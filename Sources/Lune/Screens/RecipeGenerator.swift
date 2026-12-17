@@ -457,7 +457,7 @@ struct GeneratedIdeasView: View {
         .task {
             if recipes.isEmpty && !loading { await generate() }
         }
-        .fullScreenCover(item: $openRecipe) { recipe in
+        .sheet(item: $openRecipe) { recipe in
             RecipeDetailView(recipe: recipe, currentPhase: phase.name)
                 .environmentObject(appState)
         }
