@@ -278,12 +278,22 @@ struct RecipeGeneratorSheet: View {
             .onSubmit(addDraft)
             .accessibilityLabel("In your kitchen. Add an ingredient you have")
 
-            if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
-                Button("Add", action: addDraft)
-                    .font(LFont.body(13, weight: .medium))
-                    .foregroundColor(.lPlum)
-                    .frame(minWidth: 44, minHeight: 44)
+            let empty = draft.trimmingCharacters(in: .whitespaces).isEmpty
+            Button(action: addDraft) {
+                HStack(spacing: 4) {
+                    Image(systemName: "plus").font(.system(size: 10, weight: .bold))
+                    Text("Add").font(LFont.body(13, weight: .medium))
+                }
+                .foregroundColor(empty ? .lInk3 : .lPlum)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .raised(Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(ScaleButtonStyle())
+            .disabled(empty)
+            .accessibilityLabel("Add ingredient")
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
