@@ -11,12 +11,12 @@ struct RecipeGeneratorSheet: View {
     @State private var meal: MealType = .forCurrentTime()
     @State private var include: [String]
     @State private var draft = ""
-    @State private var notes = ""
+    private let notes = ""   // the free-text note was dropped from the form; requests send it empty
     @State private var servings = 1
     @State private var showResults = false
     @FocusState private var focused: Field?
 
-    private enum Field { case kitchen, notes }
+    private enum Field { case kitchen }
 
     init(include: [String] = []) {
         _include = State(initialValue: include)
@@ -79,7 +79,7 @@ struct RecipeGeneratorSheet: View {
 
     // MARK: Form
     // Context, then the meal, then Build it around as the main event: each benefit as a row of
-    // food tiles that scrolls sideways. Kitchen, notes and servings sit below in a quieter card.
+    // food tiles that scrolls sideways. Kitchen and servings sit below in a quieter card.
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -214,8 +214,7 @@ struct RecipeGeneratorSheet: View {
     }
 
     // MARK: Fine-tune
-    // One card, everything open: the kitchen field (with what's already there as chips),
-    // a free note, and servings. The fields sit flush in the card's rows, no boxes of their own.
+    // One card: the kitchen field (with what's already there as chips) and servings. The fields sit flush in the card's rows, no boxes of their own.
     private var fineTune: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
@@ -230,8 +229,6 @@ struct RecipeGeneratorSheet: View {
                     .padding(.bottom, 12)
                 }
             }
-            EdgeRule().padding(.leading, 16)
-            notesField
             EdgeRule().padding(.leading, 16)
             servingsRow
                 .padding(.horizontal, 16)
@@ -325,20 +322,6 @@ struct RecipeGeneratorSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Remove \(text)")
-    }
-
-    private var notesField: some View {
-        TextField(text: $notes, axis: .vertical) {
-            Text("Anything else? Quick, spicy, no oven…").foregroundColor(.lInk3)
-        }
-        .font(LFont.body(14))
-        .foregroundColor(.lInk)
-        .lineLimit(1...3)
-        .focused($focused, equals: .notes)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 15)
-        .frame(minHeight: 52)
-        .accessibilityLabel("Anything else")
     }
 
     private var servingsRow: some View {
