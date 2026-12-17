@@ -22,22 +22,6 @@ struct SettingsScreen: View {
 
                     rule(40)
 
-                    // MARK: Symptoms
-                    sectionLabel("What to soften")
-                    Spacer().frame(height: 6)
-                    BodyText(text: "Meal suggestions are shaped around easing these.", size: 13)
-                    Spacer().frame(height: 16)
-
-                    FlowLayout(spacing: 8) {
-                        ForEach(kSymptoms, id: \.self) { s in
-                            ChipButton(label: s, selected: appState.profile.symptoms.contains(s)) {
-                                toggle(&appState.profile.symptoms, item: s)
-                            }
-                        }
-                    }
-
-                    rule(40)
-
                     // MARK: Diet
                     sectionLabel("How you eat")
                     Spacer().frame(height: 6)

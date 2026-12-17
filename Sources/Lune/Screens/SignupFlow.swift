@@ -22,7 +22,7 @@ struct SignupHeaderView: View {
 
             Spacer()
 
-            ProgressDots(step: step, total: 3)
+            ProgressDots(step: step, total: 2)
 
             Spacer()
 
@@ -54,15 +54,15 @@ struct ProgressDots: View {
     }
 }
 
-// MARK: - Symptom step
-let kSymptoms = ["Bloating", "Mood swings", "Cramping", "Cravings", "Sleeplessness", "Fatigue"]
+// MARK: - Choices
 let kDiets = ["Vegetarian", "Vegan", "Pescatarian", "No dairy", "No nuts", "Gluten-free", "No eggs", "Low FODMAP"]
 let kCookingStyles = [
     "Bold & spiced", "Bright & acidic", "Warm & aromatic",
     "Legume & grain heavy", "Slow-cooked & brothy", "One-pan, low-effort"
 ]
 
-struct SignupSymptomsScreen: View {
+// MARK: - Dietary step
+struct SignupDietScreen: View {
     @EnvironmentObject var appState: AppState
 
     var body: some View {
@@ -71,74 +71,7 @@ struct SignupSymptomsScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 1 of 3")
-
-                    Spacer().frame(height: 12)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("What would you")
-                            .font(LFont.display(36))
-                        Text("like to ") + Text("soften?").font(LFont.display(36, italic: true))
-                    }
-                    .font(LFont.display(36))
-                    .tracking(-0.4)
-                    .foregroundColor(.lInk)
-
-                    Spacer().frame(height: 12)
-
-                    BodyText(text: "Pick anything that's been showing up for you. We'll shape meal suggestions around easing it.")
-
-                    Spacer().frame(height: 28)
-
-                    FlowLayout(spacing: 8) {
-                        ForEach(kSymptoms, id: \.self) { s in
-                            ChipButton(
-                                label: s,
-                                selected: appState.profile.symptoms.contains(s)
-                            ) {
-                                toggleSymptom(s)
-                            }
-                        }
-                    }
-
-                    Spacer().frame(height: 40)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 32)
-            }
-
-            VStack {
-                PillButton(label: "Continue", disabled: appState.profile.symptoms.isEmpty) {
-                    appState.advance()
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 40)
-        }
-        .background(PaperBackground().ignoresSafeArea())
-    }
-
-    private func toggleSymptom(_ s: String) {
-        if appState.profile.symptoms.contains(s) {
-            appState.profile.symptoms.removeAll { $0 == s }
-        } else {
-            appState.profile.symptoms.append(s)
-        }
-    }
-}
-
-// MARK: - Dietary step
-struct SignupDietScreen: View {
-    @EnvironmentObject var appState: AppState
-
-    var body: some View {
-        VStack(spacing: 0) {
-            SignupHeaderView(step: 1)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 2 of 3")
+                    Eyebrow("Step 1 of 2")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -200,11 +133,11 @@ struct SignupCookingStyleScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SignupHeaderView(step: 2)
+            SignupHeaderView(step: 1)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Eyebrow("Step 3 of 3")
+                    Eyebrow("Step 2 of 2")
                     Spacer().frame(height: 12)
 
                     VStack(alignment: .leading, spacing: 0) {

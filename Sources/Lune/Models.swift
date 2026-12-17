@@ -2,7 +2,6 @@ import Foundation
 
 // MARK: - Profile
 struct Profile: Codable {
-    var symptoms: [String] = []
     var diet: [String] = []
     var cookingStyles: [String] = []
     var cookingStyleNotes: String = ""

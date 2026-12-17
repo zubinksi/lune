@@ -236,9 +236,6 @@ struct CraveSearchSection: View {
         submittedFor = q
         expandedIndex = 0
 
-        let symptoms = appState.profile.symptoms.isEmpty
-            ? "none specified"
-            : appState.profile.symptoms.joined(separator: ", ")
         let diet = appState.profile.diet.isEmpty
             ? "no restrictions"
             : appState.profile.diet.joined(separator: ", ")
@@ -256,7 +253,6 @@ struct CraveSearchSection: View {
         - Cycle phase: \(phase.name)
         - Season: \(season) — favour ingredients that are naturally in season
         - How she feels today: \(mood)
-        - Symptoms she wants to address: \(symptoms)
         - Dietary preferences: \(diet)
         - Cooking style & flavor profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Her message: \(q)

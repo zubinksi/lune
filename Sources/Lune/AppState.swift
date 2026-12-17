@@ -3,7 +3,6 @@ import Combine
 
 enum AppScreen: String {
     case connect
-    case signupSymptoms
     case signupDiet
     case signupCookingStyle
     case home
@@ -94,8 +93,9 @@ class AppState: ObservableObject {
         }
 
         if let raw = defaults.string(forKey: "screen") {
-            // The name step was removed; anyone saved on it resumes on the step before.
-            if let s = AppScreen(rawValue: raw == "signupNotes" ? "signupCookingStyle" : raw) {
+            // Removed steps: the name step resumes on the step before it, the symptoms step on the next.
+            let mapped = raw == "signupNotes" ? "signupCookingStyle" : raw == "signupSymptoms" ? "signupDiet" : raw
+            if let s = AppScreen(rawValue: mapped) {
                 screen = s
             }
         }
@@ -208,7 +208,6 @@ class AppState: ObservableObject {
         let focusFoods = ([headline] + guide.rows(excluding: headline))
             .flatMap { $0.foods(for: diet, limit: 3).map { $0.name.lowercased() } }
 
-        let symptoms = profile.symptoms.isEmpty ? "none" : profile.symptoms.joined(separator: ", ")
         let dietText = diet.isEmpty ? "no restrictions" : diet.joined(separator: ", ")
         let cookingStyles = profile.cookingStyles.isEmpty ? "no preference" : profile.cookingStyles.joined(separator: ", ")
         let cookingStyleNotes = profile.cookingStyleNotes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -221,7 +220,6 @@ class AppState: ObservableObject {
         - Phase focus foods to draw on: \(focusFoods.joined(separator: ", "))
         - Season: \(currentSeason()), favour what's in season
         - How she feels: \(mood)
-        - Symptoms to address: \(symptoms)
         - Dietary preferences (must respect): \(dietText)
         - Cooking style & flavor profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Meal: \(request.meal.rawValue.lowercased()), \(request.servings) serving\(request.servings == 1 ? "" : "s")
@@ -320,7 +318,6 @@ class AppState: ObservableObject {
         let otherFoods = guide.rows(excluding: headline)
             .flatMap { $0.foods(for: diet, limit: 3).map { $0.name.lowercased() } }
 
-        let symptoms = profile.symptoms.isEmpty ? "none" : profile.symptoms.joined(separator: ", ")
         let dietText = diet.isEmpty ? "no restrictions" : diet.joined(separator: ", ")
         let cookingStyles = profile.cookingStyles.isEmpty ? "no preference" : profile.cookingStyles.joined(separator: ", ")
         let cookingStyleNotes = profile.cookingStyleNotes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -332,7 +329,6 @@ class AppState: ObservableObject {
         - Other phase foods to draw on: \(otherFoods.joined(separator: ", "))
         - Season: \(currentSeason()), favour what's in season
         - How she feels: \(dailyLog.mood ?? "steady")
-        - Symptoms to address: \(symptoms)
         - Dietary preferences (must respect): \(dietText)
         - Cooking style & flavor profile: \(cookingStyles)\(cookingStyleNotes.isEmpty ? "" : ". Additional: \(cookingStyleNotes)")
         - Go easy on: \(guide.goEasy)
@@ -409,8 +405,7 @@ class AppState: ObservableObject {
 
     func advance() {
         switch screen {
-        case .connect:             screen = .signupSymptoms
-        case .signupSymptoms:      screen = .signupDiet
+        case .connect:             screen = .signupDiet
         case .signupDiet:          screen = .signupCookingStyle
         case .signupCookingStyle:  screen = .home
         case .home:                break
@@ -419,7 +414,7 @@ class AppState: ObservableObject {
 
     func back() {
         switch screen {
-        case .signupDiet:          screen = .signupSymptoms
+        case .signupDiet:          screen = .connect
         case .signupCookingStyle:  screen = .signupDiet
         default:                   break
         }

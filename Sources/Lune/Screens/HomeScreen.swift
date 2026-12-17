@@ -60,7 +60,7 @@ struct HomeScreen: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 22)
                 VStack(alignment: .leading, spacing: 0) {
-                    headlineSection.padding(.top, 12)
+                    headlineSection.padding(.top, 26)
                     mealsSection.padding(.top, 20)
                 }
                 .phaseAnimator([false, true], trigger: headline.kind) { content, dim in
@@ -119,11 +119,16 @@ struct HomeScreen: View {
     }
 
     // MARK: - Header
-    // One quiet row: the moon, then "Follicular · Day 10", which opens the Why sheet, and the
-    // profile icon at its right edge. Then the gauge, with only the current phase in color.
-    // All on the page's paper; a rule closes it.
+    // "Day 10" on its own line, then the moon and phase name, which open the Why sheet, with the
+    // profile icon at that row's right edge. Then the gauge, with only the current phase in
+    // color. All on the page's paper; a rule closes it.
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Text("Day \(appState.cycleDay)")
+                .font(LFont.body(16))
+                .foregroundColor(.lInk2)
+                .padding(.top, 6)
+                .accessibilityHidden(true)      // read with the phase name below
             HStack(spacing: 0) {
             Button { showWhy = true } label: {
                 HStack(spacing: 8) {
@@ -133,12 +138,6 @@ struct HomeScreen: View {
                     Text(phase.name)
                         .font(LFont.body(16, weight: .medium))
                         .foregroundColor(.lInk)
-                    Text("·")
-                        .font(LFont.body(16))
-                        .foregroundColor(.lInk3)
-                    Text("Day \(appState.cycleDay)")
-                        .font(LFont.body(16))
-                        .foregroundColor(.lInk2)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.lInk3)

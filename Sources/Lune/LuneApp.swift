@@ -20,7 +20,6 @@ struct RootView: View {
         Group {
             switch appState.screen {
             case .connect:         ConnectScreen()
-            case .signupSymptoms:      SignupSymptomsScreen()
             case .signupDiet:          SignupDietScreen()
             case .signupCookingStyle:  SignupCookingStyleScreen()
             case .home:            HomeScreen()
