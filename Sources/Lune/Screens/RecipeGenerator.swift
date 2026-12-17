@@ -91,11 +91,7 @@ struct RecipeGeneratorSheet: View {
 
                 mealPicker.padding(.top, 20)
 
-                Text("Build it around")
-                    .font(LFont.display(26, italic: true))
-                    .foregroundColor(.lInk)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, 20)
+                label("Build it around").padding(.top, 28)
                 buildItAround
 
                 label("Fine-tune").padding(.top, 34)
@@ -180,7 +176,7 @@ struct RecipeGeneratorSheet: View {
                 }
             }
         }
-        .padding(.top, 10)
+        .padding(.top, 6)
         .sensoryFeedback(.selection, trigger: include)
     }
 
