@@ -110,48 +110,44 @@ struct PhaseDetail {
 let phaseDetails: [String: PhaseDetail] = [
     "Menstrual": PhaseDetail(
         days: "Days 1–5",
-        hormones: "Estrogen and progesterone drop to their lowest levels, signalling the uterine lining to shed. This is a time of release and reset — the body clears the slate for a new cycle.",
+        hormones: "Estrogen and progesterone drop to their lowest, and the lining sheds. Your body is clearing the slate for a new cycle.",
         youMightNotice: [
-            "Cramping or lower back ache",
-            "Fatigue and a need for more rest",
-            "Heightened sensitivity or emotional depth",
-            "A natural pull toward slowness and quiet",
+            "Cramps or a low back ache",
+            "Tiredness and a pull toward rest",
+            "Feeling more sensitive",
         ],
-        nutritionFocus: "Replenish the iron lost through bleeding with dark leafy greens, lentils, and bone broth. Anti-inflammatory foods like ginger and turmeric ease cramping. Warm, easy-to-digest meals are kinder on the system than raw or cold foods right now."
+        nutritionFocus: "Bleeding takes iron, so leafy greens, lentils and broth put it back. Ginger and turmeric calm the inflammation behind cramps, and warm, soft meals are easier on a tender body than raw or cold ones."
     ),
     "Follicular": PhaseDetail(
         days: "Days 6–13",
-        hormones: "FSH (follicle-stimulating hormone) rises, kick-starting follicle development in the ovaries. Estrogen climbs steadily in response — bringing with it a lift in energy, mood, and mental sharpness.",
+        hormones: "Estrogen climbs as a new egg matures, lifting energy, mood and focus.",
         youMightNotice: [
             "Rising energy and motivation",
-            "A clearer, more optimistic headspace",
-            "Increased creativity and social ease",
-            "Stronger physical endurance",
+            "A clearer, brighter headspace",
+            "More appetite for new things",
         ],
-        nutritionFocus: "Your body is building. Light, fresh foods — sprouts, raw vegetables, fermented foods — support rising estrogen and gut health. Seeds like flax and pumpkin provide the fatty acids your hormones need. Lean proteins fuel the upswing in energy."
+        nutritionFocus: "Your body is building. Eggs and tofu give it protein for the upswing, fermented foods like kimchi and yogurt help your gut clear estrogen, and flax adds the fats your hormones are made from."
     ),
     "Ovulatory": PhaseDetail(
         days: "Days 14–16",
-        hormones: "A surge of LH (luteinising hormone) triggers ovulation. Estrogen peaks and testosterone briefly rises alongside it — this is your body at its most outwardly energised and confident.",
+        hormones: "An LH surge releases the egg. Estrogen peaks and you run a little warmer.",
         youMightNotice: [
-            "Peak energy and physical warmth",
-            "Heightened confidence and sociability",
-            "Increased libido",
-            "Slightly elevated body temperature",
+            "Peak energy and confidence",
+            "Feeling warmer",
+            "A higher libido",
         ],
-        nutritionFocus: "Cooling, fiber-rich foods help your body process the peak in estrogen and offset the natural rise in body heat. Berries, cucumber, flax seeds, and quinoa are all well-suited here. Keep meals light and fresh rather than heavy or rich."
+        nutritionFocus: "Fiber carries spent estrogen out, and antioxidant-rich berries and quinoa support your liver while it works. Cucumber and other water-rich foods cool you as your temperature rises."
     ),
     "Luteal": PhaseDetail(
         days: "Days 17–28",
-        hormones: "Progesterone rises to prepare the uterine lining for potential implantation. If pregnancy doesn't occur, both estrogen and progesterone fall in the final days — which is what drives PMS symptoms.",
+        hormones: "Progesterone rises, then both hormones fall in the last days, which is what brings PMS.",
         youMightNotice: [
-            "Slowing energy and a need for more rest",
-            "Bloating or water retention",
-            "Cravings, especially for carbs and chocolate",
-            "Mood sensitivity or emotional tenderness",
-            "Breast tenderness in the latter half",
+            "Slower energy",
+            "Bloating",
+            "Cravings, especially carbs",
+            "Mood swings near the end",
         ],
-        nutritionFocus: "Magnesium is your best friend — it eases cramping, supports mood, and is found in pumpkin seeds, dark chocolate, and leafy greens. Complex carbs like sweet potato and lentils steady blood sugar and serotonin. B vitamins help the liver process the hormonal shift."
+        nutritionFocus: "Magnesium in pumpkin seeds, dark chocolate and greens eases cramps and helps you sleep. Slow carbs like sweet potato keep blood sugar and serotonin steady, and omega-3s in salmon soften mood dips."
     ),
 ]
 

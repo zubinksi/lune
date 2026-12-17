@@ -93,15 +93,15 @@ struct GroceryItem: Identifiable {
 extension AppState {
     /// The staples for `days` days from today, for the chosen meals. Each phase covered gives
     /// a few foods, more the more days of it the list covers; a food appears once, under the
-    /// first phase that suggests it.
-    func groceryItems(days: Int, meals: Set<MealType>) -> [GroceryItem] {
+    /// first phase that suggests it. `start` is how many days from today the shop begins.
+    func groceryItems(start: Int = 0, days: Int, meals: Set<MealType>) -> [GroceryItem] {
         let cal = Calendar.current
         let weekday = DateFormatter()
         weekday.dateFormat = "EEE"
 
         // Group the days into runs of the same phase.
         var runs: [(phase: String, from: Int, count: Int)] = []
-        for i in 0..<max(days, 1) {
+        for i in start..<(start + max(days, 1)) {
             let day = (cycleDay - 1 + i) % max(cycleLength, 1) + 1
             let name = cyclePhase(day: day, length: cycleLength).name
             if let last = runs.last, last.phase == name {
@@ -140,13 +140,19 @@ struct GroceryListSheet: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
 
-    // Kept between visits; ticks clear on a new day.
-    @AppStorage("groceryDays") private var days = 5
+    // Kept between visits; ticks clear on a new day. The range is in days from today, 0–6.
+    @AppStorage("groceryStart") private var startRaw = 0
+    @AppStorage("groceryEnd") private var endRaw = 4
+    @State private var dragging: Handle?
+
+    private enum Handle { case start, end }
+    private let window = 7
+    private var start: Int { min(max(startRaw, 0), window - 1) }
+    private var end: Int { min(max(endRaw, start), window - 1) }
     @AppStorage("groceryMeals") private var mealsRaw = "Breakfast,Lunch,Dinner"
     @AppStorage("groceryTicked") private var tickedRaw = ""
     @AppStorage("groceryTickedDate") private var tickedDate = ""
 
-    private let dayOptions = [1, 3, 5, 7]
     private let mealOptions: [MealType] = [.breakfast, .lunch, .dinner]
 
     private var meals: Set<MealType> {
@@ -155,26 +161,23 @@ struct GroceryListSheet: View {
     private var ticked: Set<String> {
         tickedDate == appState.todayString() ? Set(tickedRaw.split(separator: "|").map(String.init)) : []
     }
-    private var items: [GroceryItem] { appState.groceryItems(days: days, meals: meals) }
+    private var items: [GroceryItem] { appState.groceryItems(start: start, days: end - start + 1, meals: meals) }
 
     var body: some View {
         let items = self.items
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                Text("Staples for the days ahead. Pair them with whatever else you're buying.")
+                Text("Staples for the days you're shopping for.")
                     .font(LFont.body(14))
                     .foregroundColor(.lInk2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
 
-                label("How many days?").padding(.top, 24)
-                dayPicker.padding(.top, 10)
+                rangeCard.padding(.top, 22)
 
-                label("Which meals?").padding(.top, 24)
+                label("Which meals?").padding(.top, 22)
                 mealToggles.padding(.top, 10)
-
-                spanStrip.padding(.top, 24)
 
                 if !ticked.isEmpty {
                     Text("\(ticked.count) \(ticked.count == 1 ? "item" : "items") added to your kitchen")
@@ -258,32 +261,141 @@ struct GroceryListSheet: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    // MARK: Choices
-    private var dayPicker: some View {
-        HStack(spacing: 4) {
-            ForEach(dayOptions, id: \.self) { n in
-                let selected = days == n
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { days = n }
-                } label: {
-                    Text("\(n) \(n == 1 ? "day" : "days")")
-                        .font(LFont.body(13, weight: selected ? .medium : .regular))
-                        .foregroundColor(selected ? .lInk : .lInk2)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background {
-                            if selected { RaisedBackground(shape: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(Color.lCream2.shadow(.inner(color: .black.opacity(0.10), radius: 2, x: 0, y: 1))))
-        .sensoryFeedback(.selection, trigger: days)
+    // MARK: Range
+    // The next seven days as one strip, each day a bar in its phase's color. Two handles mark
+    // the first and last day of the shop: drag either, or tap a day to move the nearer one.
+    private func date(_ offset: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date()
     }
 
+    private func phaseName(_ offset: Int) -> String {
+        let length = max(appState.cycleLength, 1)
+        return cyclePhase(day: (appState.cycleDay - 1 + offset) % length + 1, length: length).name
+    }
+
+    private func dayLabel(_ offset: Int) -> String {
+        date(offset).formatted(.dateTime.weekday(.abbreviated).day())
+    }
+
+    private var rangeText: String {
+        let n = end - start + 1
+        return n == 1 ? dayLabel(start) : "\(dayLabel(start)) – \(dayLabel(end)) · \(n) days"
+    }
+
+    /// The phases the range covers, with how many days of each.
+    private var rangePhases: [(name: String, days: Int)] {
+        var out: [(name: String, days: Int)] = []
+        for i in start...end {
+            let p = phaseName(i)
+            if let last = out.last, last.name == p { out[out.count - 1].days += 1 } else { out.append((p, 1)) }
+        }
+        return out
+    }
+
+    private var rangeCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("SHOPPING FOR")
+                    .font(LFont.mono(10))
+                    .tracking(1.4)
+                    .foregroundColor(.lInk3)
+                Spacer()
+                Text(rangeText)
+                    .font(LFont.body(14, weight: .medium))
+                    .foregroundColor(.lInk)
+                    .contentTransition(.numericText())
+            }
+
+            rangeStrip
+
+            HStack(spacing: 12) {
+                ForEach(rangePhases, id: \.name) { p in
+                    HStack(spacing: 6) {
+                        Circle().fill(Color.phase(named: p.name)).frame(width: 8, height: 8)
+                        Text("\(p.name) · \(p.days) \(p.days == 1 ? "day" : "days")")
+                            .font(LFont.body(12.5))
+                            .foregroundColor(.lInk2)
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .surface(radius: 18)
+        .animation(.easeOut(duration: 0.15), value: start)
+        .animation(.easeOut(duration: 0.15), value: end)
+    }
+
+    private var rangeStrip: some View {
+        GeometryReader { g in
+            let col = g.size.width / CGFloat(window)
+            ZStack(alignment: .topLeading) {
+                HStack(spacing: 0) {
+                    ForEach(0..<window, id: \.self) { i in
+                        let inRange = i >= start && i <= end
+                        let phase = phaseName(i)
+                        VStack(spacing: 6) {
+                            Text(date(i).formatted(.dateTime.weekday(.abbreviated)))
+                                .font(LFont.body(11.5))
+                                .foregroundColor(inRange ? .lInk2 : .lInk3)
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(Color.phase(named: phase).opacity(inRange ? 1 : 0.22))
+                                .frame(height: 14)
+                                .padding(.horizontal, 1.5)
+                                .frame(height: 28)
+                            Text(date(i).formatted(.dateTime.day()))
+                                .font(LFont.body(13, weight: i == 0 ? .semibold : .regular))
+                                .underline(i == 0)
+                                .foregroundColor(inRange ? .lInk : .lInk3)
+                        }
+                        .frame(width: col)
+                    }
+                }
+                // The two handles sit on the bars, at the outer edges of the range.
+                ForEach([start, end].indices, id: \.self) { k in
+                    let x = k == 0 ? CGFloat(start) * col : CGFloat(end + 1) * col
+                    Circle()
+                        .fill(LinearGradient(colors: [.lRaisedTop, .lRaisedBottom], startPoint: .top, endPoint: .bottom))
+                        .overlay(Circle().strokeBorder(Color.lInk.opacity(0.18), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.18), radius: 2, x: 0, y: 2)
+                        .frame(width: 26, height: 26)
+                        .position(x: min(max(x, 13), g.size.width - 13), y: 21 + 14)
+                        .allowsHitTesting(false)
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                let i = min(max(Int(v.location.x / col), 0), window - 1)
+                if dragging == nil {
+                    // Pick the nearer handle; between them, the nearer edge wins.
+                    dragging = abs(i - start) <= abs(i - end) && !(i > end) ? .start : .end
+                }
+                switch dragging {
+                case .start:
+                    if i > end { startRaw = end; endRaw = i; dragging = .end } else { startRaw = i }
+                case .end:
+                    if i < start { endRaw = start; startRaw = i; dragging = .start } else { endRaw = i }
+                case nil: break
+                }
+            }.onEnded { _ in dragging = nil })
+        }
+        .frame(height: 70)
+        .sensoryFeedback(.selection, trigger: start)
+        .sensoryFeedback(.selection, trigger: end)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Shopping for")
+        .accessibilityValue(rangeText)
+        .accessibilityAdjustableAction { dir in
+            switch dir {
+            case .increment: endRaw = min(end + 1, window - 1)
+            case .decrement: endRaw = max(end - 1, start)
+            @unknown default: break
+            }
+        }
+        .accessibilityAction(named: "Start a day later") { startRaw = min(start + 1, end) }
+        .accessibilityAction(named: "Start a day earlier") { startRaw = max(start - 1, 0) }
+    }
+
+    // MARK: Choices
     private var mealToggles: some View {
         HStack(spacing: 8) {
             ForEach(mealOptions) { m in
@@ -328,32 +440,6 @@ struct GroceryListSheet: View {
         withAnimation(.easeInOut(duration: 0.15)) {
             mealsRaw = mealOptions.filter(set.contains).map(\.rawValue).joined(separator: ",")
         }
-    }
-
-    // MARK: Span
-    /// The days covered, colored by phase, and the phases they cross.
-    private var spanStrip: some View {
-        let length = max(appState.cycleLength, 1)
-        let dayNumbers = (0..<days).map { (appState.cycleDay - 1 + $0) % length + 1 }
-        let phases = dayNumbers.map { cyclePhase(day: $0, length: length).name }
-        var names: [String] = []
-        for p in phases where names.last != p { names.append(p) }
-        let range = days == 1 ? "Day \(dayNumbers[0])" : "Day \(dayNumbers.first!)–\(dayNumbers.last!)"
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 3) {
-                ForEach(Array(phases.enumerated()), id: \.offset) { i, p in
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(Color.phase(named: p).opacity(i == 0 ? 1 : 0.45))
-                        .frame(height: 6)
-                }
-            }
-            Text("\(range) · \(names.joined(separator: ", "))".uppercased())
-                .font(LFont.mono(10.5))
-                .tracking(0.8)
-                .foregroundColor(.lInk3)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(range), \(names.joined(separator: ", "))")
     }
 
     // MARK: Rows

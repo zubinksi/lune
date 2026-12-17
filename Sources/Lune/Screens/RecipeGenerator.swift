@@ -78,33 +78,28 @@ struct RecipeGeneratorSheet: View {
     }
 
     // MARK: Form
+    // Context, then the meal, then Build it around as the main event: each benefit as a row of
+    // food tiles that scrolls sideways. Kitchen, notes and servings sit below in a quieter card.
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                contextChips.padding(.top, 10)
+                Text(contextLine)
+                    .font(LFont.body(13))
+                    .foregroundColor(.lInk3)
+                    .padding(.top, 2)
 
-                label("Which meal?").padding(.top, 24)
-                mealPicker.padding(.top, 10)
+                mealPicker.padding(.top, 20)
 
-                label("Build it around").padding(.top, 24)
-                benefitsCard.padding(.top, 10)
+                Text("Build it around")
+                    .font(LFont.display(26, italic: true))
+                    .foregroundColor(.lInk)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 24)
+                buildItAround
 
-                label("In your kitchen").padding(.top, 24)
-                kitchenField.padding(.top, 10)
-                if !appState.kitchen.isEmpty {
-                    FlowLayout(spacing: 6) {
-                        ForEach(appState.kitchen, id: \.self) { item in
-                            removableChip(item) { appState.kitchen.removeAll { $0 == item } }
-                        }
-                    }
-                    .padding(.top, 10)
-                }
-
-                label("Anything else?").padding(.top, 24)
-                notesField.padding(.top, 10)
-
-                servingsRow.padding(.top, 22)
+                label("Fine-tune").padding(.top, 26)
+                fineTune.padding(.top, 8)
             }
             .padding(.horizontal, 24)
             .padding(.top, 20)
@@ -118,7 +113,7 @@ struct RecipeGeneratorSheet: View {
     private var header: some View {
         HStack {
             Text("Find a recipe")
-                .font(LFont.displayRegular(30))
+                .font(LFont.displayRegular(28))
                 .foregroundColor(.lInk)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
@@ -134,33 +129,11 @@ struct RecipeGeneratorSheet: View {
         }
     }
 
-    /// What Ona already knows: phase, mood, diet. Information only, not buttons.
-    /// One row that never wraps; if it's wider than the sheet it scrolls, fading at the edge.
-    private var contextChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                contextChip("\(phase.name) · Day \(appState.cycleDay)")
-                if let mood = appState.dailyLog.mood { contextChip(mood) }
-                ForEach(appState.profile.diet, id: \.self) { contextChip($0) }
-            }
-            .padding(.trailing, 24)
-        }
-        .padding(.trailing, -24)
-        .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
-                             startPoint: .leading, endPoint: .trailing))
-        .accessibilityElement(children: .combine)
-    }
-
-    private func contextChip(_ text: String) -> some View {
-        Text(text.uppercased())
-            .font(LFont.mono(10))
-            .tracking(0.8)
-            .foregroundColor(.lInk)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(Color.phaseBand(named: phase.name))
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(Color.lRule, lineWidth: 1))
+    /// What Ona already knows, as one quiet line: "Follicular · Day 10 · feeling steady".
+    private var contextLine: String {
+        var parts = [phase.name, "Day \(appState.cycleDay)", "feeling \((appState.dailyLog.mood ?? "Steady").lowercased())"]
+        if !diet.isEmpty { parts.append(diet.joined(separator: ", ").lowercased()) }
+        return parts.joined(separator: " · ")
     }
 
     private func label(_ text: String) -> some View {
@@ -171,48 +144,50 @@ struct RecipeGeneratorSheet: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    // MARK: Benefits
-    // The phase's benefits, compact: one line per concern. The name and nutrient sit in a
-    // narrow column; the food pills scroll sideways to the sheet's edge, fading out.
-    private var benefitsCard: some View {
+    // MARK: Build it around
+    // Each benefit: its name and nutrient, then its foods as small image tiles that scroll
+    // sideways to the sheet's edge. Today's focus comes first, marked "Today".
+    private var buildItAround: some View {
         let rows = self.rows
         let shown = Set(rows.flatMap { $0.foods.map(\.name) })
         let extra = include.filter { !shown.contains($0) }
-        return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(rows) { row in
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.focus.rowTitle)
-                                .font(LFont.body(13.5, weight: .medium))
-                                .foregroundColor(.lInk)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                            Text(row.focus.nutrient.uppercased())
+        let headlineKind = guide.headline(forMood: appState.dailyLog.mood).kind
+        return VStack(alignment: .leading, spacing: 14) {
+            ForEach(rows) { row in
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(row.focus.rowTitle)
+                            .font(LFont.body(14.5, weight: .medium))
+                            .foregroundColor(.lInk)
+                        Text(row.focus.nutrient.uppercased())
+                            .font(LFont.mono(10))
+                            .tracking(0.5)
+                            .foregroundColor(.lInk3)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        if row.focus.kind == headlineKind {
+                            Text("TODAY")
                                 .font(LFont.mono(9.5))
-                                .tracking(0.5)
-                                .foregroundColor(.lInk3)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+                                .tracking(0.6)
+                                .foregroundColor(Color.phase(named: phase.name))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Color.phaseBand(named: phase.name)))
                         }
-                        .frame(width: 106, alignment: .leading)
-                        .accessibilityElement(children: .combine)
-
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                ForEach(row.foods, id: \.self) { food in
-                                    ChipButton(label: food.name.lowercased(), selected: isPicked(food.name), compact: true) {
-                                        togglePick(food.name)
-                                    }
-                                    .accessibilityHint(isPicked(food.name) ? "Remove from your recipe" : "Build your recipe around it")
-                                }
-                            }
-                            .padding(.trailing, 24)
-                        }
-                        .padding(.trailing, -24)
-                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.84), .init(color: .clear, location: 1)],
-                                             startPoint: .leading, endPoint: .trailing))
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(row.foods, id: \.self) { food in
+                                foodTile(food)
+                            }
+                        }
+                        .padding(.horizontal, 24)
+                    }
+                    .padding(.horizontal, -24)
                 }
             }
 
@@ -223,10 +198,122 @@ struct RecipeGeneratorSheet: View {
                         removableChip(item) { include.removeAll { $0 == item } }
                     }
                 }
-                .padding(.top, 10)
             }
         }
+        .padding(.top, 14)
         .sensoryFeedback(.selection, trigger: include)
+    }
+
+    /// A small version of Today's food tile: name top left, the food's image bleeding off the
+    /// corner, a plum + that turns into a tick; picked tiles fill plum.
+    private func foodTile(_ food: GuideFood) -> some View {
+        let on = isPicked(food.name)
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return Button { togglePick(food.name) } label: {
+            ZStack(alignment: .topLeading) {
+                if on { Color.lPlum } else { PaperBackground(phase: phase.name) }
+                FoodImage(name: food.name, fallbackKind: food.icon, size: 62)
+                    .shadow(color: Color(hex: "231F1B").opacity(on ? 0.35 : 0.22), radius: 3, x: 0, y: 3)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .offset(x: 11, y: 12)
+                Text(food.name)
+                    .font(LFont.body(11.5, weight: .medium))
+                    .foregroundColor(on ? .lOnPlum : .lInk)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: 56, alignment: .leading)
+                    .padding(.top, 7)
+                    .padding(.leading, 8)
+                Circle()
+                    .fill(on ? Color.lOnPlum : Color.lPlum)
+                    .frame(width: 16, height: 16)
+                    .overlay(Image(systemName: on ? "checkmark" : "plus")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(on ? .lPlum : .lOnPlum))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .padding(6)
+            }
+            .frame(width: 72, height: 80)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(on ? Color.lPlumEdge : Color.phase(named: phase.name).opacity(0.16), lineWidth: 1))
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel(food.name)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint(on ? "Remove from your recipe" : "Build your recipe around it")
+    }
+
+    // MARK: Fine-tune
+    // One card: what's in the kitchen and a note open in place; servings is a stepper.
+    @State private var openRow: Field?
+
+    private var fineTune: some View {
+        VStack(spacing: 0) {
+            disclosureRow("In your kitchen",
+                          summary: appState.kitchen.isEmpty ? "Nothing yet" : appState.kitchen.joined(separator: ", "),
+                          field: .kitchen)
+            if openRow == .kitchen {
+                VStack(alignment: .leading, spacing: 10) {
+                    kitchenField
+                    if !appState.kitchen.isEmpty {
+                        FlowLayout(spacing: 6) {
+                            ForEach(appState.kitchen, id: \.self) { item in
+                                removableChip(item) { appState.kitchen.removeAll { $0 == item } }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 14)
+            }
+            EdgeRule().padding(.leading, 16)
+            disclosureRow("Anything else?",
+                          summary: notes.isEmpty ? "Quick, spicy…" : notes,
+                          field: .notes)
+            if openRow == .notes {
+                notesField
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 14)
+            }
+            EdgeRule().padding(.leading, 16)
+            servingsRow
+                .padding(.horizontal, 16)
+                .frame(minHeight: 52)
+        }
+        .surface(radius: 18)
+    }
+
+    private func disclosureRow(_ title: String, summary: String, field: Field) -> some View {
+        let open = openRow == field
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                openRow = open ? nil : field
+                focused = open ? nil : field
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(LFont.body(14))
+                    .foregroundColor(.lInk)
+                Spacer(minLength: 8)
+                if !open {
+                    Text(summary)
+                        .font(LFont.body(13))
+                        .foregroundColor(.lInk3)
+                        .lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(.lInk3)
+                    .rotationEffect(.degrees(open ? 90 : 0))
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(summary)
+        .accessibilityHint(open ? "Collapse" : "Edit")
     }
 
     private var mealPicker: some View {
@@ -328,12 +415,14 @@ struct RecipeGeneratorSheet: View {
 
     private var servingsRow: some View {
         HStack {
-            label("Servings")
+            Text("Servings")
+                .font(LFont.body(14))
+                .foregroundColor(.lInk)
             Spacer()
             HStack(spacing: 4) {
                 stepButton("minus", label: "Fewer servings", disabled: servings <= 1) { servings -= 1 }
                 Text("\(servings)")
-                    .font(LFont.displayRegular(24))
+                    .font(LFont.body(15, weight: .medium))
                     .foregroundColor(.lInk)
                     .frame(minWidth: 36)
                     .accessibilityLabel("\(servings) serving\(servings == 1 ? "" : "s")")
@@ -348,8 +437,10 @@ struct RecipeGeneratorSheet: View {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .medium))
                 .foregroundColor(disabled ? .lInk3 : .lPlum)
-                .frame(width: 44, height: 44)
+                .frame(width: 34, height: 34)
                 .raised(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(disabled)
@@ -358,12 +449,22 @@ struct RecipeGeneratorSheet: View {
 
     private var createBar: some View {
         VStack(spacing: 8) {
+            Text(appState.aiEnabled
+                 ? (include.isEmpty ? "Built around today's foods"
+                                    : "Built around " + include.map { $0.lowercased() }.joined(separator: ", "))
+                 : "Add an Anthropic API key in Settings to create recipes.")
+                .font(LFont.body(12.5))
+                .foregroundColor(.lInk2)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .multilineTextAlignment(.center)
+
             Button {
                 focused = nil
                 addDraft()
                 showResults = true
             } label: {
-                Text("Create \(meal.rawValue.lowercased()) ideas")
+                Text("3 \(meal.rawValue.lowercased()) ideas")
                     .font(LFont.body(15, weight: .medium))
                     .foregroundColor(.lOnPlum)
                     .frame(maxWidth: .infinity, minHeight: 54)
@@ -372,14 +473,6 @@ struct RecipeGeneratorSheet: View {
             .buttonStyle(ScaleButtonStyle())
             .disabled(!appState.aiEnabled)
             .opacity(appState.aiEnabled ? 1 : 0.4)
-
-            Text(appState.aiEnabled
-                 ? (include.isEmpty ? "3 ideas built around your \(phase.name.lowercased()) focus foods"
-                                    : "3 ideas built around \(include.count) of your picks")
-                 : "Add an Anthropic API key in Settings to create recipes.")
-                .font(LFont.body(12))
-                .foregroundColor(.lInk3)
-                .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
