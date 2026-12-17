@@ -145,39 +145,19 @@ struct RecipeGeneratorSheet: View {
     }
 
     // MARK: Build it around
-    // Each benefit: its name and nutrient, then its foods as one-line pills that scroll
-    // sideways to the sheet's edge. Today's focus comes first, marked "Today".
+    // Each benefit: its name, then its foods as one-line pills that scroll
+    // sideways to the sheet's edge. Today's focus comes first.
     private var buildItAround: some View {
         let rows = self.rows
         let shown = Set(rows.flatMap { $0.foods.map(\.name) })
         let extra = include.filter { !shown.contains($0) }
-        let headlineKind = guide.headline(forMood: appState.dailyLog.mood).kind
         return VStack(alignment: .leading, spacing: 8) {
             ForEach(rows) { row in
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(row.focus.rowTitle)
-                            .font(LFont.body(14.5, weight: .medium))
-                            .foregroundColor(.lInk)
-                        Text(row.focus.nutrient.uppercased())
-                            .font(LFont.mono(10))
-                            .tracking(0.5)
-                            .foregroundColor(.lInk3)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        if row.focus.kind == headlineKind {
-                            Text("TODAY")
-                                .font(LFont.mono(9.5))
-                                .tracking(0.6)
-                                .foregroundColor(Color.phase(named: phase.name))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .fill(Color.phaseBand(named: phase.name)))
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
+                    Text(row.focus.rowTitle)
+                        .font(LFont.body(14.5, weight: .medium))
+                        .foregroundColor(.lInk)
+                        .accessibilityAddTraits(.isHeader)
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
