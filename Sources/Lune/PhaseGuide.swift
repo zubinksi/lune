@@ -207,15 +207,10 @@ let phaseGuides: [String: PhaseGuide] = [
 
 // MARK: - Cycle timing
 
-/// Day each phase starts on (matches `cyclePhase(day:length:)`).
-private let phaseStarts: [(name: String, start: Int)] = [
-    ("Menstrual", 1), ("Follicular", 6), ("Ovulatory", 14), ("Luteal", 17),
-]
-
-/// The next phase and how many days until it starts.
+/// The next phase and how many days until it starts, in a cycle of this length.
 func nextPhase(after day: Int, length: Int) -> (name: String, inDays: Int) {
-    if let next = phaseStarts.first(where: { $0.start > day }) {
-        return (next.name, next.start - day)
+    if let next = phaseRanges(length: length).first(where: { $0.range.lowerBound > day }) {
+        return (next.name, next.range.lowerBound - day)
     }
     return ("Menstrual", max(1, length - day + 1))
 }

@@ -44,29 +44,52 @@ struct CyclePhaseInfo {
     let color: String   // hex
 }
 
+/// Where each phase falls in a cycle of this length, in order. Ovulation sits about 14 days
+/// before the next period, so a longer cycle mostly lengthens Follicular; 28 days gives the
+/// textbook 1–5, 6–13, 14–16, 17–28.
+func phaseRanges(length: Int) -> [(name: String, range: ClosedRange<Int>)] {
+    let total = min(max(length, 21), 45)
+    let ovulation = max(total - 14, 7)
+    let luteal = ovulation + 3
+    return [
+        ("Menstrual", 1...5),
+        ("Follicular", 6...(ovulation - 1)),
+        ("Ovulatory", ovulation...(luteal - 1)),
+        ("Luteal", luteal...max(total, luteal)),
+    ]
+}
+
+/// The phase range by name, for a cycle of this length.
+func phaseRange(_ name: String, length: Int) -> ClosedRange<Int> {
+    phaseRanges(length: length).first { $0.name == name }?.range ?? 1...5
+}
+
 func cyclePhase(day: Int, length: Int = 28) -> CyclePhaseInfo {
+    let ranges = phaseRanges(length: length)
+    let follicular = ranges[1].range, ovulatory = ranges[2].range, luteal = ranges[3].range
     if day <= 5 {
         return CyclePhaseInfo(
             name: "Menstrual",
-            phase: Double(day - 1) * 0.01,
+            phase: Double(max(day, 1) - 1) * 0.01,
             color: "#9a4a3e"
         )
-    } else if day <= 13 {
+    } else if day <= follicular.upperBound {
         return CyclePhaseInfo(
             name: "Follicular",
-            phase: 0.08 + (Double(day - 6) / 7.0) * 0.34,
+            phase: 0.08 + (Double(day - 6) / Double(follicular.count)) * 0.34,
             color: "#8a9a7a"
         )
-    } else if day <= 16 {
+    } else if day <= ovulatory.upperBound {
         return CyclePhaseInfo(
             name: "Ovulatory",
             phase: 0.5,
             color: "#c9856b"
         )
     } else {
+        let progress = Double(day - luteal.lowerBound) / Double(max(luteal.count - 1, 1))
         return CyclePhaseInfo(
             name: "Luteal",
-            phase: 0.55 + (Double(day - 17) / Double(length - 17)) * 0.4,
+            phase: 0.55 + min(progress, 1) * 0.4,
             color: "#b67a5e"
         )
     }

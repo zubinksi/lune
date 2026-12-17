@@ -16,8 +16,8 @@ struct WhySheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                pageDots
-                Spacer()
+                dayLine
+                Spacer(minLength: 8)
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 12, weight: .medium))
@@ -34,6 +34,10 @@ struct WhySheet: View {
             .padding(.trailing, 14)
             .padding(.top, 14)
 
+            pageDots
+                .padding(.horizontal, 24)
+                .padding(.top, 6)
+
             TabView(selection: $page) {
                 ForEach(order, id: \.self) { name in
                     PhasePage(name: name, current: name == current)
@@ -48,6 +52,21 @@ struct WhySheet: View {
         .presentationBackground { PaperBackground() }
         .onAppear { if page.isEmpty { page = current } }
         .sensoryFeedback(.selection, trigger: page)
+    }
+
+    /// Where she is, fixed above the pages: "Day 10 of 32 · next period around Jan 9".
+    private var dayLine: some View {
+        let daysLeft = max(appState.cycleLength - appState.cycleDay + 1, 1)
+        let next = Calendar.current.date(byAdding: .day, value: daysLeft, to: Date()) ?? Date()
+        let nextText = next.formatted(.dateTime.month(.abbreviated).day())
+        return (Text("Day \(appState.cycleDay) of \(appState.cycleLength)")
+                    .font(LFont.body(13.5, weight: .medium))
+                    .foregroundColor(.lInk)
+                + Text(" · next period around \(nextText)")
+                    .font(LFont.body(13.5))
+                    .foregroundColor(.lInk2))
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
     }
 
     /// One dot per phase in cycle order; the page showing is a longer bar in its phase's color.
@@ -74,19 +93,18 @@ private struct PhasePage: View {
     private var detail: PhaseDetail? { phaseDetails[name] }
     private var ink: Color { Color.phase(named: name) }
 
-    /// Luteal runs to the end of her cycle, so its last day follows her cycle length.
+    /// Fitted to her cycle length: "Days 6–17 of 32".
     private var days: String {
-        name == "Luteal" ? "Days 17–\(max(appState.cycleLength, 17))" : (detail?.days ?? "")
+        let range = phaseRange(name, length: appState.cycleLength)
+        return "Days \(range.lowerBound)–\(range.upperBound) of \(appState.cycleLength)"
     }
 
     /// How far off this phase is, for the phases that aren't hers right now.
     private var startsIn: String? {
         guard !current else { return nil }
-        let starts = ["Menstrual": 1, "Follicular": 6, "Ovulatory": 14, "Luteal": 17]
-        guard let start = starts[name] else { return nil }
-        let length = max(appState.cycleLength, start)
+        let start = phaseRange(name, length: appState.cycleLength).lowerBound
         var inDays = start - appState.cycleDay
-        if inDays <= 0 { inDays += length }
+        if inDays <= 0 { inDays += appState.cycleLength }
         return inDays == 1 ? "Tomorrow" : "In \(inDays) days"
     }
 

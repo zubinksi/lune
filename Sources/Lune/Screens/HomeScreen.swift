@@ -119,29 +119,32 @@ struct HomeScreen: View {
     }
 
     // MARK: - Header
-    // "Day 10" on its own line, then the moon and phase name, which open the Why sheet, with the
-    // profile icon at that row's right edge. Then the gauge, with only the current phase in
-    // color. All on the page's paper; a rule closes it.
+    // One line: the moon, the phase name and the day, which together open the phase sheet,
+    // with the profile icon at the row's right edge. Then the gauge, with only the current phase
+    // in color. All on the page's paper; a rule closes it.
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Day \(appState.cycleDay)")
-                .font(LFont.body(16))
-                .foregroundColor(.lInk2)
-                .padding(.top, 6)
-                .accessibilityHidden(true)      // read with the phase name below
             HStack(spacing: 0) {
             Button { showWhy = true } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 7) {
                     MoonIcon(phase: phase.phase, size: 18,
                              litColor: Color.phase(named: phase.name),
                              darkColor: Color.lInk.opacity(0.10))
+                        .padding(.trailing, 1)
                     Text(phase.name)
                         .font(LFont.body(16, weight: .medium))
                         .foregroundColor(.lInk)
+                    Text("·")
+                        .font(LFont.body(16))
+                        .foregroundColor(.lInk3)
+                    Text("Day \(appState.cycleDay)")
+                        .font(LFont.body(16))
+                        .foregroundColor(.lInk2)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.lInk3)
                 }
+                .lineLimit(1)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
                 .background(GeometryReader { g in
@@ -173,7 +176,7 @@ struct HomeScreen: View {
                 .padding(.top, 10)
         }
         .padding(.horizontal, 24)
-        .padding(.top, 8)
+        .padding(.top, 2)
         .padding(.bottom, 18)
         .overlay(alignment: .bottom) { EdgeRule() }
     }
@@ -583,10 +586,10 @@ struct CycleGauge: View {
     }
 
     private var segments: [Segment] {
-        [Segment(label: "Period", phase: "Menstrual", days: 5),
-         Segment(label: "Follicular", phase: "Follicular", days: 8),
-         Segment(label: "Ovul", phase: "Ovulatory", days: 3),
-         Segment(label: "Luteal", phase: "Luteal", days: max(1, length - 16))]
+        let labels = ["Menstrual": "Period", "Follicular": "Follicular", "Ovulatory": "Ovul", "Luteal": "Luteal"]
+        return phaseRanges(length: length).map {
+            Segment(label: labels[$0.name] ?? $0.name, phase: $0.name, days: $0.range.count)
+        }
     }
 
     // Days are 2 pt apart; each phase starts after a wider 6 pt gap, so the change from
@@ -1100,12 +1103,7 @@ struct FourPhaseStrip: View {
     }
 
     private var segments: [Segment] {
-        [
-            Segment(start: 1,  end: 5),
-            Segment(start: 6,  end: 13),
-            Segment(start: 14, end: 16),
-            Segment(start: 17, end: max(17, cycleLength)),
-        ]
+        phaseRanges(length: cycleLength).map { Segment(start: $0.range.lowerBound, end: $0.range.upperBound) }
     }
 
     private func isActive(_ s: Segment) -> Bool {

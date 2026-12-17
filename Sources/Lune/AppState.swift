@@ -16,6 +16,7 @@ class AppState: ObservableObject {
 
     @Published var cycleDay: Int = 1
     @Published var cycleLength: Int = 28
+    @Published var cycleHistory: CycleHistory = .empty
     @Published var healthKitLoading: Bool = false
     @Published var healthKitError: String? = nil
 
@@ -396,9 +397,10 @@ class AppState: ObservableObject {
     }
 
     func loadCycleData() async {
-        let (day, length) = await HealthKitManager.shared.fetchCycleData()
+        let (day, length, history) = await HealthKitManager.shared.fetchCycleData()
         cycleDay = day
         cycleLength = length
+        cycleHistory = history
     }
 
     // MARK: - Navigation
