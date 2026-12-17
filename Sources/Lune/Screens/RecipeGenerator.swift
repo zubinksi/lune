@@ -214,76 +214,30 @@ struct RecipeGeneratorSheet: View {
     }
 
     // MARK: Fine-tune
-    // One card: what's in the kitchen and a note open in place; servings is a stepper.
-    @State private var openRow: Field?
-
+    // One card, everything open: the kitchen field (with what's already there as chips),
+    // a free note, and servings. The fields sit flush in the card's rows, no boxes of their own.
     private var fineTune: some View {
         VStack(spacing: 0) {
-            disclosureRow("In your kitchen",
-                          summary: appState.kitchen.isEmpty ? "Nothing yet" : appState.kitchen.joined(separator: ", "),
-                          field: .kitchen)
-            if openRow == .kitchen {
-                VStack(alignment: .leading, spacing: 10) {
-                    kitchenField
-                    if !appState.kitchen.isEmpty {
-                        FlowLayout(spacing: 6) {
-                            ForEach(appState.kitchen, id: \.self) { item in
-                                removableChip(item) { appState.kitchen.removeAll { $0 == item } }
-                            }
+            VStack(alignment: .leading, spacing: 0) {
+                kitchenField
+                if !appState.kitchen.isEmpty {
+                    FlowLayout(spacing: 6) {
+                        ForEach(appState.kitchen, id: \.self) { item in
+                            removableChip(item) { appState.kitchen.removeAll { $0 == item } }
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 14)
             }
             EdgeRule().padding(.leading, 16)
-            disclosureRow("Anything else?",
-                          summary: notes.isEmpty ? "Quick, spicy…" : notes,
-                          field: .notes)
-            if openRow == .notes {
-                notesField
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 14)
-            }
+            notesField
             EdgeRule().padding(.leading, 16)
             servingsRow
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
         }
         .surface(radius: 18)
-    }
-
-    private func disclosureRow(_ title: String, summary: String, field: Field) -> some View {
-        let open = openRow == field
-        return Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
-                openRow = open ? nil : field
-                focused = open ? nil : field
-            }
-        } label: {
-            HStack(spacing: 12) {
-                Text(title)
-                    .font(LFont.body(14))
-                    .foregroundColor(.lInk)
-                Spacer(minLength: 8)
-                if !open {
-                    Text(summary)
-                        .font(LFont.body(13))
-                        .foregroundColor(.lInk3)
-                        .lineLimit(1)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(.lInk3)
-                    .rotationEffect(.degrees(open ? 90 : 0))
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(summary)
-        .accessibilityHint(open ? "Collapse" : "Edit")
     }
 
     private var mealPicker: some View {
@@ -314,7 +268,7 @@ struct RecipeGeneratorSheet: View {
     private var kitchenField: some View {
         HStack(spacing: 8) {
             TextField(text: $draft) {
-                Text("Add an ingredient…").foregroundColor(.lInk3)
+                Text("In your kitchen: add an ingredient").foregroundColor(.lInk3)
             }
             .font(LFont.body(14))
             .foregroundColor(.lInk)
@@ -322,21 +276,17 @@ struct RecipeGeneratorSheet: View {
             .submitLabel(.done)
             .autocorrectionDisabled()
             .onSubmit(addDraft)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .surface(radius: 12)
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(focused == .kitchen ? Color.lPlum : Color.clear, lineWidth: 1))
-            .accessibilityLabel("Add an ingredient you have")
+            .accessibilityLabel("In your kitchen. Add an ingredient you have")
 
-            Button("Add", action: addDraft)
-                .font(LFont.body(13, weight: .medium))
-                .foregroundColor(.lPlum)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .raised(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+            if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
+                Button("Add", action: addDraft)
+                    .font(LFont.body(13, weight: .medium))
+                    .foregroundColor(.lPlum)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
         }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
     }
 
     private func addDraft() {
@@ -369,17 +319,15 @@ struct RecipeGeneratorSheet: View {
 
     private var notesField: some View {
         TextField(text: $notes, axis: .vertical) {
-            Text("Craving something warm, no oven, cooking for two…").foregroundColor(.lInk3)
+            Text("Anything else? Quick, spicy, no oven…").foregroundColor(.lInk3)
         }
         .font(LFont.body(14))
         .foregroundColor(.lInk)
-        .lineLimit(2...4)
+        .lineLimit(1...3)
         .focused($focused, equals: .notes)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .surface(radius: 12)
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(focused == .notes ? Color.lPlum : Color.clear, lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 15)
+        .frame(minHeight: 52)
         .accessibilityLabel("Anything else")
     }
 
