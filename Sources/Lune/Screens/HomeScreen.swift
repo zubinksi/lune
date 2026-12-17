@@ -60,7 +60,7 @@ struct HomeScreen: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 22)
                 VStack(alignment: .leading, spacing: 0) {
-                    headlineSection.padding(.top, 26)
+                    headlineSection.padding(.top, 34)
                     mealsSection.padding(.top, 20)
                 }
                 .phaseAnimator([false, true], trigger: headline.kind) { content, dim in
